@@ -1,0 +1,15 @@
+[package]
+name = "ketum-wasm"
+description = "Thin wasm-bindgen wrapper exposing ketum-core rules-only redaction"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ketum-core = { path = "../ketum-core" }
+serde.workspace = true
+serde-wasm-bindgen.workspace = true
+wasm-bindgen.workspace = true
