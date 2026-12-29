@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="440" viewBox="0 0 1120 440" role="img" aria-labelledby="title desc">
+<title id="title">ketum masks sensitive values before text reaches an AI provider</title>
+<desc id="desc">The local text Alice Morgan, Sprint 6, 45 ms passes through unchanged into redacted output. The IBAN becomes [ACCOUNT_1], the API key becomes [SECRET_1] and the passport number becomes [GOV_ID_1]. Redaction runs locally with Rust and ONNX.</desc>
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif }
+.m { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }
+</style>
+<rect x="0.5" y="0.5" width="1119" height="439" rx="18" fill="#0d1117" stroke="#30363d"/>
+<rect x="32" y="32" width="390" height="300" rx="12" fill="#151b23" stroke="#30363d"/>
+<rect x="698" y="32" width="390" height="300" rx="12" fill="#151b23" stroke="#1f6f67"/>
+<text x="56" y="67" font-size="14" font-weight="600" fill="#f0f6fc">Input<tspan font-weight="400" fill="#9198a1"> · local text</tspan></text>
+<path d="M32 88H422" stroke="#30363d"/>
+<text x="722" y="67" font-size="14" font-weight="600" fill="#f0f6fc">Redacted output<tspan font-weight="400" fill="#9198a1"> · ready for OpenAI, Claude, Gemini</tspan></text>
+<path d="M698 88H1088" stroke="#30363d"/>
+<text x="56" y="130" font-size="16" font-weight="400" fill="#f0f6fc" class="m" textLength="297.6" lengthAdjust="spacingAndGlyphs">Alice Morgan · Sprint 6 · 45 ms</text>
+<text x="722" y="130" font-size="16" font-weight="400" fill="#f0f6fc" class="m" textLength="297.6" lengthAdjust="spacingAndGlyphs">Alice Morgan · Sprint 6 · 45 ms</text>
+<path d="M1050 125l5 5l9 -10" fill="none" stroke="#2dd4bf" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="56" y="184" font-size="16" font-weight="400" fill="#f0f6fc" class="m" textLength="38.4" lengthAdjust="spacingAndGlyphs">IBAN</text>
+<rect x="108" y="164" width="271.2" height="29" rx="6" fill="#33260f" stroke="#8a6420"/>
+<text x="114" y="184" font-size="16" font-weight="400" fill="#f5c469" class="m" textLength="259.2" lengthAdjust="spacingAndGlyphs">DE89 3704 0044 0532 0130 00</text>
+<text x="722" y="184" font-size="16" font-weight="400" fill="#f0f6fc" class="m" textLength="38.4" lengthAdjust="spacingAndGlyphs">IBAN</text>
+<rect x="774" y="164" width="117.6" height="29" rx="6" fill="#0f2f2f" stroke="#1f6f67"/>
+<text x="780" y="184" font-size="16" font-weight="600" fill="#2dd4bf" class="m" textLength="105.6" lengthAdjust="spacingAndGlyphs">[ACCOUNT_1]</text>
+<text x="56" y="238" font-size="16" font-weight="400" fill="#f0f6fc" class="m" textLength="76.8" lengthAdjust="spacingAndGlyphs">api_key=</text>
+<rect x="136.8" y="218" width="204" height="29" rx="6" fill="#33260f" stroke="#8a6420"/>
+<text x="142.8" y="238" font-size="16" font-weight="400" fill="#f5c469" class="m" textLength="192" lengthAdjust="spacingAndGlyphs">sk-live-9f8a2c4e1b7d</text>
+<text x="722" y="238" font-size="16" font-weight="400" fill="#f0f6fc" class="m" textLength="76.8" lengthAdjust="spacingAndGlyphs">api_key=</text>
+<rect x="802.8" y="218" width="108" height="29" rx="6" fill="#0f2f2f" stroke="#1f6f67"/>
+<text x="808.8" y="238" font-size="16" font-weight="600" fill="#2dd4bf" class="m" textLength="96" lengthAdjust="spacingAndGlyphs">[SECRET_1]</text>
+<text x="56" y="292" font-size="16" font-weight="400" fill="#f0f6fc" class="m" textLength="76.8" lengthAdjust="spacingAndGlyphs">Passport</text>
+<rect x="146.4" y="272" width="98.4" height="29" rx="6" fill="#33260f" stroke="#8a6420"/>
+<text x="152.4" y="292" font-size="16" font-weight="400" fill="#f5c469" class="m" textLength="86.4" lengthAdjust="spacingAndGlyphs">U12345678</text>
+<text x="722" y="292" font-size="16" font-weight="400" fill="#f0f6fc" class="m" textLength="76.8" lengthAdjust="spacingAndGlyphs">Passport</text>
+<rect x="812.4" y="272" width="108" height="29" rx="6" fill="#0f2f2f" stroke="#1f6f67"/>
+<text x="818.4" y="292" font-size="16" font-weight="600" fill="#2dd4bf" class="m" textLength="96" lengthAdjust="spacingAndGlyphs">[GOV_ID_1]</text>
+<path d="M434 150H508M501 144L508 150L501 156" fill="none" stroke="#8b949e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M612 150H686M679 144L686 150L679 156" fill="none" stroke="#8b949e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(524 114) scale(0.75)"><rect width="96" height="96" rx="24" fill="#0f766e"/><g fill="none" stroke-width="14" stroke-linecap="round"><path d="M30 24V72M51 55L67.5 38.5" stroke="#ffffff"/><path d="M51 55L68 72" stroke="#ffc65c"/></g></g>
+<text x="560" y="220" font-size="22" font-weight="700" fill="#f0f6fc" text-anchor="middle">ketum</text>
+<text x="560" y="248" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle">Local Rust + ONNX</text>
+<text x="560" y="272" font-size="14" font-weight="600" fill="#2dd4bf" text-anchor="middle">Redaction runs locally</text>
+<path d="M32 364H1088" stroke="#21262d"/>
+<text x="32" y="404" font-size="14" font-weight="400" fill="#9198a1">Runs as</text>
+<circle cx="132" cy="399" r="4" fill="#2dd4bf"/>
+<text x="146" y="404" font-size="14" font-weight="600" fill="#f0f6fc">Rust Core</text>
+<circle cx="291" cy="399" r="4" fill="#2dd4bf"/>
+<text x="305" y="404" font-size="14" font-weight="600" fill="#f0f6fc">HTTP v3 Sidecar</text>
+<circle cx="493" cy="399" r="4" fill="#2dd4bf"/>
+<text x="507" y="404" font-size="14" font-weight="600" fill="#f0f6fc">Browser WASM</text>
+<circle cx="688" cy="399" r="4" fill="#2dd4bf"/>
+<text x="702" y="404" font-size="14" font-weight="600" fill="#f0f6fc">Python PyO3</text>
+<circle cx="867" cy="399" r="4" fill="none" stroke="#9198a1" stroke-width="1.5"/>
+<text x="881" y="404" font-size="14" font-weight="400" fill="#9198a1"><![CDATA[Mobile & Image PII (roadmap)]]></text>
+</svg>

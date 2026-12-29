@@ -1,29 +1,115 @@
-# ketum
+<p align="center">
+  <img src="docs/assets/ketum.svg" width="76" height="76" alt="ketum logo">
+</p>
 
-Local-first cross-platform anonymizer for text, documents, code, and images.
+<h1 align="center">ketum</h1>
 
-The name `ketum` comes from Ottoman, Turkish, and Arabic meaning discreet or secret-keeping.
+<p align="center">Mask IDs, account numbers and secrets on your own machine before text reaches an AI API.</p>
 
-## Architecture
+<p align="center">Turkish <code>ketum</code> (borrowed from Arabic <code>ketūm</code> and attested in Ottoman Turkish) means discreet or secret-keeping.</p>
 
-| Path | Role |
-| --- | --- |
-| `crates/ketum-core` | Pure Rust rules, Unicode folding, precision filters, GLiNER2 chunking, `EntityDetector` trait, and placeholder pipeline. Compiles on native and `wasm32-unknown-unknown`. |
-| `crates/ketum-ort` | Native ONNX Runtime GLiNER2 backend using `ort`, `tokenizers`, and `ndarray`, driven by `onnx_manifest.json`. |
-| `crates/ketum-server` | Lightweight `axum` and `tokio` HTTP v3 sidecar compatible with Alim's `/health` and `/redact` contract. |
-| `crates/ketum-wasm` | Thin `wasm-bindgen` wrapper exposing rules-only single and batch redaction for browser and JS runtimes. |
-| `bindings/python` | Standalone PyO3 and `maturin` wheel scaffold (excluded from default workspace members). |
-| `fixtures/parity_cases.json` | Golden synthetic parity vectors ported from Alim's `services/pii/test_redact.py`. |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
+  <img src="docs/assets/hero-light.svg" width="1120" alt="Local text passes through ketum into redacted output. The name, sprint and latency stay. The IBAN becomes [ACCOUNT_1], the API key becomes [SECRET_1] and the passport number becomes [GOV_ID_1].">
+</picture>
 
 ## Quickstart
 
-Ensure Rust is on your `PATH`:
+Start the HTTP sidecar from a checkout with stable Rust. Rules-only mode needs no model weights.
 
 ```bash
-export PATH="$HOME/.cargo/bin:$PATH"
+cargo run --bin ketum-server -- --rules-only --host 127.0.0.1 --port 8092
 ```
 
-Run formatting, lints, tests, and the WASM check:
+Send it some text:
+
+```bash
+curl -s http://127.0.0.1:8092/redact \
+  -H 'Content-Type: application/json' \
+  -d '{"text": "Ask Alice about Sprint 6. api_key=sk-demo-1234567890abcdef"}'
+```
+
+The key is masked and the rest stays readable:
+
+```json
+{
+  "text": "Ask Alice about Sprint 6. api_key=[SECRET_1]",
+  "model": "ketum-rules-only",
+  "revision": "v1",
+  "redacted_spans": 1,
+  "placeholder_counts": { "SECRET": 1 },
+  "counters": { "SECRET": 1 },
+  "protocol_version": 3
+}
+```
+
+**Add the model.** Rules catch labeled and well-formed values. The GLiNER2 model also catches values such as `Passport U12345678`, as in the picture above. Point ketum at an exported bundle containing `onnx_manifest.json`, `tokenizer.json` and the ONNX files:
+
+```bash
+KETUM_MODEL_PATH=/models/pii KETUM_DTYPE=fp32 KETUM_THREADS=4 \
+  cargo run --release --bin ketum-server -- --host 127.0.0.1
+```
+
+**Use Docker.** The runtime image contains no Python or PyTorch:
+
+```bash
+docker build -t ketum-server:local .
+docker run --rm -p 127.0.0.1:8092:8092 -e KETUM_MODE=rules ketum-server:local
+```
+
+To use the model in Docker, replace `-e KETUM_MODE=rules` with `-v /models/pii:/models/pii:ro`.
+
+## What gets masked, what stays
+
+These synthetic examples all work in rules-only mode.
+
+| Language | Input | Output |
+| --- | --- | --- |
+| English | `Card 4242 4242 4242 4242, cvv 123` | `Card [CARD_1], cvv [CARD_2]` |
+| English | `Annual salary is $180,000. Ship on Tuesday.` | `[FINANCIAL_NOTE_1] Ship on Tuesday.` |
+| Turkish | `Ayşe Yılmaz, T.C. kimlik no 12345678901, saat 15:00` | `Ayşe Yılmaz, T.C. kimlik no [GOV_ID_1], saat 15:00` |
+| Arabic | `ليلى حسن، رقم الحساب ١٢٣٤٥٦٧٨٩٠ يوم الثلاثاء` | `ليلى حسن، رقم الحساب [ACCOUNT_1] يوم الثلاثاء` |
+| Spanish | `Lucía Pérez, número fiscal 12345678 el martes` | `Lucía Pérez, número fiscal [TAX_REF_1] el martes` |
+| French | `Claire Martin, passeport 123456789, mardi à 15:00` | `Claire Martin, passeport [GOV_ID_1], mardi à 15:00` |
+| Any | `Commit 9f8a2c4e1b7d, build 1234567, 10.0.0.1, 2026-11-20` | Unchanged |
+
+Names, emails, places, dates and everyday numbers stay. To mask specific names too, pass them in `identities` and they become `[REDACTED_1]`. Repeated values reuse the same placeholder within one request (including across items in a batch), so the text still makes sense to a model. Pass `counters` to continue numbering into later requests.
+
+## Benchmarks
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/benchmark-dark.svg">
+  <img src="docs/assets/benchmark-light.svg" width="1120" alt="ketum-server, Python ONNX and PyTorch compared. Runtime footprint 39, 165 and 1,100 MB. Cold boot 1.30, 1.26 and 3.81 s. 32 KB stress latency 4.01, 5.26 and 4.18 s. RAM on the 32 KB text 2.40 peak and 1.84 after, 2.09 peak and 1.47 after, and 2.87 peak and 1.25 after GiB.">
+</picture>
+
+<details>
+<summary>How we measured</summary>
+
+- **Machine and model:** Ryzen 9 9900X with 2 CPU threads, running `fastino/gliner2-privacy-filter-PII-multi` at revision `1cb4166094dc58fa8d836429f060d6c95f62b495`.
+- **Runtime footprint:** the 39 MB (37 MiB) `ketum-server` binary with ONNX Runtime linked in, against each Python virtual environment. Each runtime's model artifacts are excluded. Rules-only mode runs with zero model weights.
+- **Cold boot:** process start to the first healthy response for `ketum-server`, and import plus model load for Python. `ketum-server` and Python ONNX are effectively tied.
+- **Stress latency:** one 32 KB document of dotted table-of-contents lines (`dots_32k`), with no competing load for `ketum-server`. Python ONNX ran with memory arena shrinkage.
+- **RAM:** resident memory at its peak and after the `dots_32k` request under the same arena-shrinkage configuration as the latency row (2.40/1.84 GiB for `ketum-server`, 2.09/1.47 GiB for Python ONNX FP32, and 2.87/1.25 GiB for PyTorch BF16). Python ONNX has the lowest peak, and PyTorch settles lowest.
+- **Why FP32:** dynamic INT8 was faster but missed sensitive values that FP32 caught in the synthetic fixtures, so exported bundles default to FP32.
+- **Parity:** 0 of 7 live cases differed between `ketum-server` and Python ONNX FP32.
+
+</details>
+
+## Workspace and targets
+
+Everything builds from source today. Package releases are on the [roadmap](plan.md).
+
+| Path | What it gives you |
+| --- | --- |
+| `crates/ketum-core` | Pure Rust rules, Unicode folding, chunking and placeholders for native and `wasm32-unknown-unknown` |
+| `crates/ketum-ort` | Native GLiNER2 inference through ONNX Runtime |
+| `crates/ketum-server` | HTTP v3 sidecar with `/health` and `/redact` |
+| `crates/ketum-wasm` | Rules-only single and batch redaction for browsers and JS runtimes |
+| `bindings/python` | PyO3 and `maturin` wheel scaffold with rules-only and ONNX redactors |
+| `fixtures/parity_cases.json` | Synthetic cases that keep the Rust rules aligned with the original Python filter |
+
+<details>
+<summary>Run the checks</summary>
 
 ```bash
 cargo fmt --check
@@ -32,40 +118,68 @@ cargo test --workspace
 cargo check -p ketum-wasm --target wasm32-unknown-unknown
 ```
 
-Run the HTTP v3 sidecar in rules-only mode (no model weights required):
+</details>
 
-```bash
-cargo run --bin ketum-server -- --rules-only --host 127.0.0.1 --port 8092
+<details>
+<summary>HTTP v3 contract and Alim compatibility</summary>
+
+`ketum-server` implements the same sidecar contract as Alim's Python privacy filter.
+
+**`GET /health`** returns `200` and stays responsive while `/redact` is busy:
+
+```json
+{
+  "ready": true,
+  "protocol_version": 3,
+  "profiles": ["default", "v2", "caption_v1"],
+  "model": "ketum-rules-only",
+  "revision": "v1"
+}
 ```
 
-Run in contract-stub mode (flags synthetic marker `ACCT998877` in addition to real rules):
+**`POST /redact`** accepts a JSON object with a nonzero `Content-Length` up to 1 MiB (at most 131,072 total characters across `text` or `texts`, and 1 to 256 items when using `texts`):
 
-```bash
-cargo run --bin ketum-server -- --stub --host 127.0.0.1 --port 8092
-```
+| Field | Meaning |
+| --- | --- |
+| `text` or `texts` | One string or a list of strings. Send exactly one of the two. |
+| `identities` | Optional list of names or phrases to mask |
+| `counters` | Optional counters from an earlier response, so numbering continues |
+| `profile` | Optional `default`, `v2` or `caption_v1`, returned in the response |
 
-Run with an exported GLiNER2 ONNX model directory containing `onnx_manifest.json` and `tokenizer.json`:
+Responses use typed placeholders: `[ACCOUNT_1]`, `[CARD_1]`, `[GOV_ID_1]`, `[TAX_REF_1]`, `[SECRET_1]`, `[FINANCIAL_NOTE_1]` and `[REDACTED_1]`. A `texts` request returns `texts` instead of `text`.
 
-```bash
-KETUM_MODEL_PATH=/models/pii KETUM_THREADS=4 cargo run --release --bin ketum-server
-```
+| Status | Cause |
+| --- | --- |
+| `400` | Invalid input |
+| `413` | Body over 1 MiB, empty, or missing `Content-Length` |
+| `503` | Detector failure |
 
-Build the slim multi-stage container image (zero Python or PyTorch in runtime):
+Errors never echo the input, and request bodies are never logged.
 
-```bash
-docker build -t ketum-server:local .
-docker run --rm -p 8092:8092 -e KETUM_MODE=rules ketum-server:local
-```
+</details>
 
-## Alim HTTP v3 Compatibility
+<details>
+<summary>Environment variables and flags</summary>
 
-- `GET /health` returns HTTP `200`:
-  `{"ready": true, "protocol_version": 3, "profiles": ["default", "v2", "caption_v1"], "model": "...", "revision": "..."}`
-- `POST /redact` accepts JSON objects with `1 MiB` max body size:
-  - Single mode: `{"text": "...", "identities": [...], "counters": {...}, "profile": "default"}`
-  - Batch mode: `{"texts": ["..."], "identities": [...], "counters": {...}, "profile": "caption_v1"}`
-- Responses return typed local placeholders (`[ACCOUNT_1]`, `[CARD_1]`, `[GOV_ID_1]`, `[TAX_REF_1]`, `[SECRET_1]`, `[FINANCIAL_NOTE_1]`, `[REDACTED_1]`), `protocol_version: 3`, `model`, `revision`, `redacted_spans`, `placeholder_counts`, and updated `counters`.
-- Errors return `400` on invalid input, `413` on oversized or missing-length payloads, and `503` on detector failures with zero echoed input.
-- Environment compatibility variables: `KETUM_MODE`, `KETUM_HOST` / `PII_HOST`, `KETUM_PORT` / `PII_PORT`, `KETUM_MODEL_PATH` / `PII_MODEL_PATH`, `KETUM_THREADS` / `PII_THREADS`.
+Flags override valid environment settings, and `KETUM_*` names win over their `PII_*` equivalents. `auto` follows the bundle's `default_variant`, and legacy `bf16` or `bfloat16` overrides map to `fp32`.
 
-See [plan.md](plan.md) for the phased roadmap and [AGENTS.md](AGENTS.md) for repository invariants.
+| Variable | Flag | Default |
+| --- | --- | --- |
+| `KETUM_MODE` (`ort`, `rules`, `stub`) | `--rules-only`, `--stub` | `ort` |
+| `KETUM_HOST` / `PII_HOST` | `--host` | `0.0.0.0` |
+| `KETUM_PORT` / `PII_PORT` | `--port` | `8092` |
+| `KETUM_MODEL_PATH` / `PII_MODEL_PATH` | `--model-path` | `/models/pii` |
+| `KETUM_DTYPE` / `PII_DTYPE` (`auto`, `fp32`, `int8`) | `--dtype` | `auto` |
+| `KETUM_THREADS` / `PII_THREADS` | `--threads` | `4` |
+
+`--stub` adds the synthetic marker `ACCT998877` to the real rules for contract tests. `--healthcheck` probes a running server and exits.
+
+</details>
+
+## Roadmap
+
+- **Browser:** pair `ketum-wasm` with `onnxruntime-web` for full model detection in the page.
+- **Mobile:** ship an Expo and React Native SDK.
+- **Images:** blur faces and mask IDs, cards and on-screen secrets.
+
+<p align="center"><a href="plan.md">Roadmap</a> · <a href="AGENTS.md">Repository invariants</a> · <a href="LICENSE">MIT license</a></p>
