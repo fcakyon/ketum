@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/assets/ketum.svg" width="76" height="76" alt="ketum logo">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img src="docs/assets/logo-light.svg" width="72" height="72" alt="ketum logo">
+  </picture>
 </p>
 
 <h1 align="center">ketum</h1>
@@ -10,7 +13,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
-  <img src="docs/assets/hero-light.svg" width="1120" alt="Local text passes through ketum into redacted output. The name, sprint and latency stay. The IBAN becomes [ACCOUNT_1], the API key becomes [SECRET_1] and the passport number becomes [GOV_ID_1].">
+  <img src="docs/assets/hero-light.svg" width="1120" alt="A framed local redaction card where sensitive values wipe in place into typed placeholders. Alice Morgan, Sprint 6 and 45 ms stay untouched while the IBAN becomes [ACCOUNT_1], the API key becomes [SECRET_1] and the passport number becomes [GOV_ID_1].">
 </picture>
 
 ## Quickstart
@@ -75,23 +78,63 @@ These synthetic examples all work in rules-only mode.
 
 Names, emails, places, dates and everyday numbers stay. To mask specific names too, pass them in `identities` and they become `[REDACTED_1]`. Repeated values reuse the same placeholder within one request (including across items in a batch), so the text still makes sense to a model. Pass `counters` to continue numbering into later requests.
 
+## Integrate with AI agents and apps
+
+### Claude Code, Codex and Antigravity
+
+Start `ketum-server` once on `127.0.0.1:8092` with the ONNX model bundle so passport numbers and unlabeled values are covered too (`--rules-only` covers structured and labeled values only). Then pipe any sensitive file or clipboard text through [`examples/ketum-redact.mjs`](examples/ketum-redact.mjs):
+
+```bash
+cat support-ticket.txt | node examples/ketum-redact.mjs
+node examples/ketum-redact.mjs --identity "Alice Morgan" --counters-file /tmp/ketum-counters.json note.txt
+```
+
+Add this rule to the instruction file your agent loads (`AGENTS.md` for Codex and Antigravity, or `CLAUDE.md` when present in Claude Code, checking `/memory` in Claude Code to confirm it loaded):
+
+```markdown
+Before reading customer logs, tickets or exports that may hold IDs, cards, IBANs or keys,
+sanitize them locally with `node examples/ketum-redact.mjs <file>` against `http://127.0.0.1:8092` running the ONNX model.
+Never read the raw file if redaction fails.
+```
+
+### Web apps and backends (Claude, OpenAI and Gemini)
+
+Call `/redact` once in a shared helper before your outbound API call. In browsers, `ketum-wasm` can run the rules-only pass before text even reaches your backend.
+
+```js
+import { redactWithKetum } from "./examples/llm-providers.mjs"
+
+const { text } = await redactWithKetum(userPrompt)
+
+// Anthropic Claude
+await anthropic.messages.create({ model: "claude-sonnet-4-5", max_tokens: 512, messages: [{ role: "user", content: text }] })
+
+// OpenAI
+await openai.responses.create({ model: "gpt-5-mini", input: text })
+
+// Google Gemini
+await ai.models.generateContent({ model: "gemini-2.5-flash", contents: text })
+```
+
+Run [`examples/llm-providers.mjs`](examples/llm-providers.mjs) directly (`node examples/llm-providers.mjs --dry-run`) to preview a batch-redacted conversation formatted for all three APIs without needing provider keys.
+
 ## Benchmarks
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/benchmark-dark.svg">
-  <img src="docs/assets/benchmark-light.svg" width="1120" alt="ketum-server, Python ONNX and PyTorch compared. Runtime footprint 39, 165 and 1,100 MB. Cold boot 1.30, 1.26 and 3.81 s. 32 KB stress latency 4.01, 5.26 and 4.18 s. RAM on the 32 KB text 2.40 peak and 1.84 after, 2.09 peak and 1.47 after, and 2.87 peak and 1.25 after GiB.">
+  <img src="docs/assets/benchmark-light.svg" width="1120" alt="ketum engine, Python ONNX FP32 and PyTorch BF16 compared. Runtime footprint 37, 165 and 1,100 MB. Peak RAM on the 32 KB text 2.03 GiB peak and 1.42 after, 2.09 peak and 1.47 after, and 2.92 peak and 1.24 after. Cold boot 1.40, 1.32 and 4.18 s. 32 KB stress latency 4.99, 4.91 and 4.12 s.">
 </picture>
 
 <details>
 <summary>How we measured</summary>
 
-- **Machine and model:** Ryzen 9 9900X with 2 CPU threads, running `fastino/gliner2-privacy-filter-PII-multi` at revision `1cb4166094dc58fa8d836429f060d6c95f62b495`.
-- **Runtime footprint:** the 39 MB (37 MiB) `ketum-server` binary with ONNX Runtime linked in, against each Python virtual environment. Each runtime's model artifacts are excluded. Rules-only mode runs with zero model weights.
-- **Cold boot:** process start to the first healthy response for `ketum-server`, and import plus model load for Python. `ketum-server` and Python ONNX are effectively tied.
-- **Stress latency:** one 32 KB document of dotted table-of-contents lines (`dots_32k`), with no competing load for `ketum-server`. Python ONNX ran with memory arena shrinkage.
-- **RAM:** resident memory at its peak and after the `dots_32k` request under the same arena-shrinkage configuration as the latency row (2.40/1.84 GiB for `ketum-server`, 2.09/1.47 GiB for Python ONNX FP32, and 2.87/1.25 GiB for PyTorch BF16). Python ONNX has the lowest peak, and PyTorch settles lowest.
+- **Machine and model:** Ryzen 9 9900X with 2 inference threads, running `fastino/gliner2-privacy-filter-PII-multi` at revision `1cb4166094dc58fa8d836429f060d6c95f62b495`. All three runtimes were measured in the same 3-round interleaved session (rotating order each round).
+- **Runtime footprint:** the 37 MB (35 MiB, 36,685,448 bytes) thin-LTO `ketum-server` binary with ONNX Runtime linked in, against each Python virtual environment. Each runtime's model artifacts are excluded. Rules-only mode runs with zero model weights.
+- **Peak and resting RAM:** `VmHWM` peak and `VmRSS` after a 32 KB dotted table-of-contents stress request (`dots_32k`) with arena shrinkage and glibc `malloc_trim(0)` on all three runtimes (3-run medians: 2.03/1.42 GiB across 6 OS threads for `ketum engine`, 2.09/1.47 GiB across 27 OS threads for Python ONNX FP32, and 2.92/1.24 GiB across 5 OS threads for PyTorch BF16). `ketum engine` has the lowest peak ceiling, while PyTorch BF16 settles lowest after the request because its weights stay 16-bit.
+- **Cold boot:** process start to the first healthy response for `ketum engine` (1.40 s median) and import plus model load for Python ONNX FP32 (1.32 s) and PyTorch BF16 (4.18 s).
+- **Stress latency and CPU time:** 3-run medians on `dots_32k` (4.99 s wall / 9.25 s CPU for `ketum engine`, 4.91 s / 9.84 s for Python ONNX FP32, and 4.12 s / 8.03 s for PyTorch BF16). `ketum engine` uses a request-scoped tokenizer cache, ORT approximate GELU and flush-to-zero, length-sorted batching, bounded Tokio worker threads, and thin LTO. PyTorch BF16 runs faster on this CPU because Zen 5 accelerates BF16 with AVX-512 while ONNX Runtime's CPU EP executes FP32.
 - **Why FP32:** dynamic INT8 was faster but missed sensitive values that FP32 caught in the synthetic fixtures, so exported bundles default to FP32.
-- **Parity:** 0 of 7 live cases differed between `ketum-server` and Python ONNX FP32.
+- **Parity:** 0 of 13 multilingual live cases differed between `ketum engine` and the Python ONNX FP32 baseline.
 
 </details>
 
@@ -106,6 +149,7 @@ Everything builds from source today. Package releases are on the [roadmap](plan.
 | `crates/ketum-server` | HTTP v3 sidecar with `/health` and `/redact` |
 | `crates/ketum-wasm` | Rules-only single and batch redaction for browsers and JS runtimes |
 | `bindings/python` | PyO3 and `maturin` wheel scaffold with rules-only and ONNX redactors |
+| `examples` | Zero-dependency Node CLI pipe for coding agents and Claude, OpenAI and Gemini helpers |
 | `fixtures/parity_cases.json` | Synthetic cases that keep the Rust rules aligned with the original Python filter |
 
 <details>

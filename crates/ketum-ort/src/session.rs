@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -9,10 +11,27 @@ use ort::session::{RunOptions, Session};
 use ort::value::TensorRef;
 use tokenizers::{EncodeOptions, Tokenizer};
 
-use crate::gliner2::{decode_entity_spans, encode_chunk_with_tokenizer, pool_word_embeddings};
+use crate::gliner2::{
+    EncodedSample, decode_entity_spans, encode_chunk_with_tokenizer, pool_word_embeddings,
+};
 use crate::manifest::{OnnxManifest, OrtError, VariantSpec};
 
 const SHRINK_MIN_CHUNKS: usize = 6;
+
+/// Return freed glibc heap pages to the OS after model load or ORT arena shrinkage.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+fn trim_allocator() {
+    unsafe extern "C" {
+        fn malloc_trim(pad: usize) -> std::ffi::c_int;
+    }
+    // SAFETY: glibc `malloc_trim(0)` is thread-safe and releases unused arena pages.
+    unsafe {
+        let _ = malloc_trim(0);
+    }
+}
+
+#[cfg(not(all(target_os = "linux", target_env = "gnu")))]
+fn trim_allocator() {}
 
 /// Abstraction over ONNX tensor execution so GLiNER2 decoding stays testable without model files.
 pub trait Gliner2Backend: Send + Sync {
@@ -32,6 +51,9 @@ pub trait Gliner2Backend: Send + Sync {
         e_embs: ArrayView2<'_, f32>,
         shrink_arena: bool,
     ) -> Result<(Array3<f32>, Array2<f32>), OrtError>;
+
+    /// Release backend-owned temporary memory after multi-chunk request buffers are dropped.
+    fn after_request(&self) {}
 }
 
 /// Piece tokenizer callback decoupling `Gliner2Detector` from `tokenizers::Tokenizer` in unit tests.
@@ -104,15 +126,23 @@ fn load_session(env: &Environment, path: &Path, threads: usize) -> Result<Sessio
         .map_err(|e| OrtError::Runtime(e.to_string()))?
         .with_optimization_level(GraphOptimizationLevel::All)
         .map_err(|e| OrtError::Runtime(e.to_string()))?
+        .with_approximate_gelu()
+        .map_err(|e| OrtError::Runtime(e.to_string()))?
+        .with_flush_to_zero()
+        .map_err(|e| OrtError::Runtime(e.to_string()))?
         .with_intra_threads(threads.max(1))
         .map_err(|e| OrtError::Runtime(e.to_string()))?
         .with_inter_threads(1)
         .map_err(|e| OrtError::Runtime(e.to_string()))?
+        .with_parallel_execution(false)
+        .map_err(|e| OrtError::Runtime(e.to_string()))?
         .with_memory_pattern(true)
         .map_err(|e| OrtError::Runtime(e.to_string()))?;
-    builder
+    let session = builder
         .commit_from_file(path)
-        .map_err(|e| OrtError::Runtime(e.to_string()))
+        .map_err(|e| OrtError::Runtime(e.to_string()))?;
+    trim_allocator();
+    Ok(session)
 }
 
 impl Gliner2Backend for OrtBackend {
@@ -202,6 +232,10 @@ impl Gliner2Backend for OrtBackend {
             .map_err(|e| OrtError::Shape(e.to_string()))?;
         Ok((scores, count_logits))
     }
+
+    fn after_request(&self) {
+        trim_allocator();
+    }
 }
 
 /// Generic GLiNER2 flat entity detector parameterized over backend and tokenizer.
@@ -223,34 +257,23 @@ impl<B: Gliner2Backend, T: PieceTokenizer> Gliner2Detector<B, T> {
 
     fn run_batch(
         &self,
-        chunks: &[String],
+        encoded: &[EncodedSample],
+        idx_slice: &[usize],
         labels: &[&str],
         threshold: f32,
         shrink_arena: bool,
     ) -> Result<Vec<Vec<RawEntitySpan>>, OrtError> {
-        if chunks.is_empty() {
-            return Ok(Vec::new());
-        }
-        let mut encoded = Vec::with_capacity(chunks.len());
-        let mut max_seq = 0usize;
-        for chunk in chunks {
-            let sample = encode_chunk_with_tokenizer(
-                chunk,
-                labels,
-                &self.manifest.schema,
-                &self.manifest.tokenizer,
-                |piece| self.tokenizer.tokenize_piece(piece),
-            )?;
-            max_seq = max_seq.max(sample.input_ids.len());
-            encoded.push(sample);
-        }
-
-        let batch_size = encoded.len();
+        let batch_size = idx_slice.len();
+        let max_seq = idx_slice
+            .iter()
+            .map(|&idx| encoded[idx].input_ids.len())
+            .max()
+            .unwrap_or(0);
         let mut input_ids =
             Array2::<i64>::from_elem((batch_size, max_seq), self.manifest.tokenizer.pad_token_id);
         let mut attention_mask = Array2::<i64>::zeros((batch_size, max_seq));
-        for (row, sample) in encoded.iter().enumerate() {
-            for (col, &id) in sample.input_ids.iter().enumerate() {
+        for (row, &orig_idx) in idx_slice.iter().enumerate() {
+            for (col, &id) in encoded[orig_idx].input_ids.iter().enumerate() {
                 input_ids[[row, col]] = id;
                 attention_mask[[row, col]] = 1;
             }
@@ -267,7 +290,8 @@ impl<B: Gliner2Backend, T: PieceTokenizer> Gliner2Detector<B, T> {
         }
         let mut all_spans = Vec::with_capacity(batch_size);
 
-        for (row, sample) in encoded.iter().enumerate() {
+        for (row, &orig_idx) in idx_slice.iter().enumerate() {
+            let sample = &encoded[orig_idx];
             if sample.word_first_positions.is_empty() {
                 all_spans.push(Vec::new());
                 continue;
@@ -345,22 +369,60 @@ impl<B: Gliner2Backend, T: PieceTokenizer> EntityDetector for Gliner2Detector<B,
         labels: &[&str],
         threshold: f32,
     ) -> Result<Vec<Vec<RawEntitySpan>>, RedactionError> {
-        let mut results = Vec::with_capacity(chunks.len());
+        if chunks.is_empty() {
+            return Ok(Vec::new());
+        }
         let active_threshold = if (0.0..1.0).contains(&threshold) {
             threshold
         } else {
             self.manifest.decoding.default_threshold
         };
         let shrink_on_last = chunks.len() >= SHRINK_MIN_CHUNKS;
-        let total_batches = chunks.len().div_ceil(INFERENCE_BATCH_SIZE);
-        for (batch_idx, slice) in chunks.chunks(INFERENCE_BATCH_SIZE).enumerate() {
+        // Request-scoped cache avoids re-tokenizing repeated words and overlapping chunks
+        // without retaining user text after the call returns.
+        let mut tok_cache: HashMap<String, Vec<u32>> = HashMap::new();
+        let mut encoded = Vec::with_capacity(chunks.len());
+        for chunk in chunks {
+            let sample = encode_chunk_with_tokenizer(
+                chunk,
+                labels,
+                &self.manifest.schema,
+                &self.manifest.tokenizer,
+                |piece| {
+                    if let Some(ids) = tok_cache.get(piece) {
+                        return Ok(ids.clone());
+                    }
+                    let ids = self.tokenizer.tokenize_piece(piece)?;
+                    tok_cache.insert(piece.to_owned(), ids.clone());
+                    Ok(ids)
+                },
+            )
+            .map_err(|e| RedactionError::DetectorFailure(e.to_string()))?;
+            encoded.push(sample);
+        }
+        drop(tok_cache);
+
+        let mut order: Vec<usize> = (0..encoded.len()).collect();
+        if encoded.len() > INFERENCE_BATCH_SIZE {
+            order.sort_by_key(|&idx| Reverse(encoded[idx].input_ids.len()));
+        }
+
+        let mut out: Vec<Vec<RawEntitySpan>> = vec![Vec::new(); encoded.len()];
+        let total_batches = order.len().div_ceil(INFERENCE_BATCH_SIZE);
+        for (batch_idx, idx_slice) in order.chunks(INFERENCE_BATCH_SIZE).enumerate() {
             let shrink_arena = shrink_on_last && batch_idx + 1 == total_batches;
             let batch = self
-                .run_batch(slice, labels, active_threshold, shrink_arena)
+                .run_batch(&encoded, idx_slice, labels, active_threshold, shrink_arena)
                 .map_err(|e| RedactionError::DetectorFailure(e.to_string()))?;
-            results.extend(batch);
+            for (&orig_idx, spans) in idx_slice.iter().zip(batch) {
+                out[orig_idx] = spans;
+            }
         }
-        Ok(results)
+        drop(encoded);
+        if shrink_on_last {
+            self.backend.after_request();
+        }
+        Ok(out)
     }
 }
 

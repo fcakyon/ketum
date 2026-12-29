@@ -16,7 +16,7 @@ pub use session::{
 
 #[cfg(test)]
 mod tests {
-    use ketum_core::{RedactOptions, redact};
+    use ketum_core::{EntityDetector, RedactOptions, redact};
     use ndarray::{Array2, Array3, ArrayView2, arr2};
 
     use super::*;
@@ -366,5 +366,96 @@ mod tests {
         )
         .unwrap();
         assert_eq!(zero_res.text, "Fatih send ACCT998877 now");
+    }
+
+    #[test]
+    fn length_sorted_multi_batch_preserves_order_and_caches_tokens() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::{Arc, Mutex};
+
+        struct CountingTokenizer(Arc<AtomicUsize>);
+        impl PieceTokenizer for CountingTokenizer {
+            fn tokenize_piece(&self, piece: &str) -> Result<Vec<u32>, OrtError> {
+                if matches!(piece, "send" | "now" | "acct998877") {
+                    self.0.fetch_add(1, Ordering::Relaxed);
+                }
+                MockTokenizer.tokenize_piece(piece)
+            }
+        }
+
+        struct RecordingBackend {
+            inner: MockGliner2Backend,
+            batch_dims: Arc<Mutex<Vec<(usize, usize)>>>,
+        }
+        impl Gliner2Backend for RecordingBackend {
+            fn encode(
+                &self,
+                input_ids: &Array2<i64>,
+                attention_mask: &Array2<i64>,
+                shrink_arena: bool,
+            ) -> Result<Array3<f32>, OrtError> {
+                self.batch_dims.lock().unwrap().push(input_ids.dim());
+                self.inner.encode(input_ids, attention_mask, shrink_arena)
+            }
+
+            fn run_span_head(
+                &self,
+                word_embs: ArrayView2<'_, f32>,
+                p_emb: ArrayView2<'_, f32>,
+                e_embs: ArrayView2<'_, f32>,
+                shrink_arena: bool,
+            ) -> Result<(Array3<f32>, Array2<f32>), OrtError> {
+                self.inner
+                    .run_span_head(word_embs, p_emb, e_embs, shrink_arena)
+            }
+        }
+
+        let manifest = OnnxManifest::from_json(sample_manifest_json()).unwrap();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let batch_dims = Arc::new(Mutex::new(Vec::new()));
+        let detector = Gliner2Detector::new(
+            manifest,
+            RecordingBackend {
+                inner: MockGliner2Backend {
+                    target_label_idx: 0,
+                    zero_count: false,
+                },
+                batch_dims: Arc::clone(&batch_dims),
+            },
+            CountingTokenizer(Arc::clone(&calls)),
+        )
+        .unwrap();
+
+        let padded_short = format!("send{}", " ".repeat(200));
+        let chunks: Vec<String> = vec![
+            "send ACCT998877".to_owned(),
+            "send now now now now now now now now".to_owned(),
+            padded_short,
+            "send now ACCT998877 now now now".to_owned(),
+            "send now now".to_owned(),
+            "send now now now now".to_owned(),
+            "send now now now now now".to_owned(),
+            "send now now now now now now".to_owned(),
+            "send now now now now now now now".to_owned(),
+            "ACCT998877".to_owned(),
+        ];
+        let labels = ["bank_account"];
+        let out = detector.detect_batch(&chunks, &labels, 0.75).unwrap();
+        assert_eq!(out.len(), chunks.len());
+        assert_eq!(out[0].len(), 1);
+        assert_eq!((out[0][0].start, out[0][0].end), (5, 15));
+        assert!(out[1].is_empty());
+        assert!(out[2].is_empty());
+        assert_eq!(out[3].len(), 1);
+        assert_eq!((out[3][0].start, out[3][0].end), (9, 19));
+        assert_eq!(out[9].len(), 1);
+        assert_eq!((out[9][0].start, out[9][0].end), (0, 10));
+        // Each distinct input word should hit the tokenizer once across both batches.
+        assert_eq!(calls.load(Ordering::Relaxed), 3);
+        let dims = batch_dims.lock().unwrap();
+        assert_eq!(dims.len(), 2);
+        assert_eq!(dims[0].0, 8);
+        assert_eq!(dims[1].0, 2);
+        assert!(dims[1].1 < dims[0].1);
     }
 }
