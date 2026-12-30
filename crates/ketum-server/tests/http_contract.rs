@@ -455,3 +455,26 @@ async fn validation_errors_oversized_and_failures_never_echo_input() {
         assert!(!body_text.contains("secret-panic-payload-998877"));
     }
 }
+
+#[test]
+fn version_flag_prints_package_version() {
+    let bin = env!("CARGO_BIN_EXE_ketum-server");
+    for flag in ["--version", "-V"] {
+        let output = std::process::Command::new(bin)
+            .env("KETUM_MODE", "invalid")
+            .arg(flag)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{flag} failed: {output:?}");
+        assert_eq!(
+            String::from_utf8(output.stdout).unwrap().trim(),
+            format!("ketum-server {}", env!("CARGO_PKG_VERSION"))
+        );
+    }
+
+    let bad = std::process::Command::new(bin)
+        .args(["--host", "--version"])
+        .output()
+        .unwrap();
+    assert_eq!(bad.status.code(), Some(2));
+}

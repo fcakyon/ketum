@@ -1,0 +1,40 @@
+{
+  "name": "ketum",
+  "version": "0.1.0",
+  "description": "Local-first cross-platform anonymizer for text, documents, code, and images",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "node": {
+        "types": "./node/ketum_wasm.d.ts",
+        "default": "./node/ketum_wasm.js"
+      },
+      "default": {
+        "types": "./web/ketum_wasm.d.ts",
+        "default": "./web/ketum_wasm.js"
+      }
+    }
+  },
+  "files": [
+    "node/",
+    "web/",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fcakyon/ketum.git"
+  },
+  "homepage": "https://github.com/fcakyon/ketum",
+  "bugs": {
+    "url": "https://github.com/fcakyon/ketum/issues"
+  },
+  "keywords": [
+    "pii",
+    "privacy",
+    "redaction",
+    "anonymizer",
+    "wasm"
+  ]
+}

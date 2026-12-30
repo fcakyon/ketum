@@ -4,13 +4,15 @@ description = "Thin wasm-bindgen wrapper exposing ketum-core rules-only redactio
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+publish = false
 
 [lib]
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 js-sys.workspace = true
-ketum-core = { path = "../ketum-core" }
+ketum-core.workspace = true
 serde.workspace = true
 serde-wasm-bindgen.workspace = true
 wasm-bindgen.workspace = true

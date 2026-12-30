@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: python3 scripts/check-versions.py
+      - run: bash -n scripts/package-server.sh
+      - run: |
+          for file in scripts/build-npm.mjs examples/ketum-redact.mjs examples/llm-providers.mjs; do
+            node --check "$file"
+          done
+      - run: cargo fmt --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - run: cargo check -p ketum-wasm --target wasm32-unknown-unknown
+      - run: cargo package -p ketum-core --locked
+      - name: Smoke-test ketum-server and examples
+        run: |
+          EXPECTED="ketum-server $(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')"
+          test "$(./target/debug/ketum-server --version)" = "$EXPECTED"
+          ./target/debug/ketum-server --rules-only --host 127.0.0.1 --port 18096 >/tmp/ketum-ci.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true; rm -f /tmp/ketum-ci.log' EXIT
+          for _ in $(seq 1 50); do
+            curl -sf http://127.0.0.1:18096/health >/dev/null && break
+            sleep 0.1
+          done
+          curl -sf http://127.0.0.1:18096/health | grep -q '"protocol_version":3'
+          KETUM_URL=http://127.0.0.1:18096 node examples/llm-providers.mjs --dry-run >/dev/null
+          printf 'api_key=sk-demo-1234567890abcdef\n' | KETUM_URL=http://127.0.0.1:18096 node examples/ketum-redact.mjs | grep -q '\[SECRET_1\]'
+
+  python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: bindings/python
+      - run: cargo check --manifest-path bindings/python/Cargo.toml
+      - run: cargo check --manifest-path bindings/python/Cargo.toml --no-default-features
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: PyO3/maturin-action@v1
+        with:
+          working-directory: bindings/python
+          command: build
+          args: --release --out dist -i python
+          container: off
+      - name: Install and smoke-test wheel
+        run: |
+          python -m venv /tmp/ketum-wheel-test
+          /tmp/ketum-wheel-test/bin/pip install --no-index --find-links bindings/python/dist ketum
+          /tmp/ketum-wheel-test/bin/python - <<'PY'
+          import ketum
+          text = "IBAN DE89 3704 0044 0532 0130 00 and api_key=sk-demo-1234567890abcdef"
+          res = ketum.redact_rules_only(text, include_mappings=True)
+          assert res["text"] == "IBAN [ACCOUNT_1] and api_key=[SECRET_1]", res
+          assert ketum.restore(res["text"], res["mappings"]) == text
+          try:
+              ketum.restore("x", {"[CARD_1]": "bad\ud800value"})
+              raise AssertionError("expected ValueError for unpaired surrogate")
+          except ValueError as exc:
+              assert "bad" not in str(exc) and "value" not in str(exc), str(exc)
+          print("python wheel smoke test passed")
+          PY
+
+  npm:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: ./.github/actions/setup-wasm-pack
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: node scripts/build-npm.mjs

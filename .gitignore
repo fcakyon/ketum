@@ -23,3 +23,10 @@ rustc-ice-*.txt
 dist/
 *.egg-info/
 __pycache__/
+
+# Generated npm WASM package artifacts
+packages/npm/node/
+packages/npm/web/
+packages/npm/README.md
+packages/npm/LICENSE
+packages/npm/*.tgz

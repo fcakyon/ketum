@@ -23,6 +23,7 @@ struct CliConfig {
     dtype: String,
     threads: usize,
     healthcheck: bool,
+    show_version: bool,
 }
 
 fn env_first(keys: &[&str]) -> Option<String> {
@@ -46,7 +47,17 @@ fn parse_mode(raw: &str) -> Result<ServerMode, String> {
     }
 }
 
-fn parse_config() -> Result<CliConfig, String> {
+fn take_flag_value(flag: &str, args: &mut impl Iterator<Item = String>) -> Result<String, String> {
+    let val = args
+        .next()
+        .ok_or_else(|| format!("missing value for {flag}"))?;
+    if val.starts_with('-') {
+        return Err(format!("missing value for {flag}"));
+    }
+    Ok(val)
+}
+
+fn parse_config(raw_args: Vec<String>) -> Result<CliConfig, String> {
     let mut mode = match env_first(&["KETUM_MODE"]) {
         Some(raw) => parse_mode(&raw)?,
         None => ServerMode::Ort,
@@ -64,41 +75,32 @@ fn parse_config() -> Result<CliConfig, String> {
         .map(|n| n.max(1))
         .unwrap_or(4);
     let mut healthcheck = false;
+    let mut show_version = false;
 
-    let mut args = std::env::args().skip(1);
+    let mut args = raw_args.into_iter();
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--rules-only" => mode = ServerMode::RulesOnly,
             "--stub" => mode = ServerMode::Stub,
             "--healthcheck" => healthcheck = true,
+            "--version" | "-V" => show_version = true,
             "--host" => {
-                host = args
-                    .next()
-                    .ok_or_else(|| "missing value for --host".to_owned())?;
+                host = take_flag_value("--host", &mut args)?;
             }
             "--port" => {
-                let raw = args
-                    .next()
-                    .ok_or_else(|| "missing value for --port".to_owned())?;
+                let raw = take_flag_value("--port", &mut args)?;
                 port = raw
                     .parse::<u16>()
                     .map_err(|_| format!("invalid port '{raw}'"))?;
             }
             "--model-path" => {
-                model_path = PathBuf::from(
-                    args.next()
-                        .ok_or_else(|| "missing value for --model-path".to_owned())?,
-                );
+                model_path = PathBuf::from(take_flag_value("--model-path", &mut args)?);
             }
             "--dtype" => {
-                dtype = args
-                    .next()
-                    .ok_or_else(|| "missing value for --dtype".to_owned())?;
+                dtype = take_flag_value("--dtype", &mut args)?;
             }
             "--threads" => {
-                let raw = args
-                    .next()
-                    .ok_or_else(|| "missing value for --threads".to_owned())?;
+                let raw = take_flag_value("--threads", &mut args)?;
                 threads = raw
                     .parse::<usize>()
                     .map_err(|_| format!("invalid threads '{raw}'"))?
@@ -116,6 +118,7 @@ fn parse_config() -> Result<CliConfig, String> {
         dtype,
         threads,
         healthcheck,
+        show_version,
     })
 }
 
@@ -156,14 +159,29 @@ async fn shutdown_signal() {
     }
 }
 
+fn print_version() {
+    println!("{} {}", env!("CARGO_BIN_NAME"), env!("CARGO_PKG_VERSION"));
+}
+
 fn main() {
-    let config = match parse_config() {
+    let raw_args: Vec<String> = std::env::args().skip(1).collect();
+    if matches!(raw_args.as_slice(), [arg] if arg == "--version" || arg == "-V") {
+        print_version();
+        return;
+    }
+
+    let config = match parse_config(raw_args) {
         Ok(cfg) => cfg,
         Err(err) => {
             eprintln!("configuration error: {err}");
             std::process::exit(2);
         }
     };
+
+    if config.show_version {
+        print_version();
+        return;
+    }
 
     if config.healthcheck {
         let check_host = if config.host == "0.0.0.0" || config.host == "::" {
