@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="724" viewBox="0 0 1120 724" role="img" aria-labelledby="title desc">
+<title id="title">Runtime cost of ketum engine, Python ONNX and PyTorch on the same model</title>
+<desc id="desc">Lower is better. Runtime footprint: ketum engine 37 MB, Python ONNX FP32 165 MB, PyTorch BF16 1,100 MB. Peak RAM on the 32 KB text: ketum engine 2.03 GiB peak and 1.42 after, Python ONNX FP32 2.09 GiB peak and 1.47 after, PyTorch BF16 2.92 GiB peak and 1.24 after. Cold boot: ketum engine 1.40 s, Python ONNX FP32 1.32 s, PyTorch BF16 4.18 s. 32 KB stress latency: ketum engine 4.99 s, Python ONNX FP32 4.91 s, PyTorch BF16 4.12 s.</desc>
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif }
+</style>
+<rect x="0.5" y="0.5" width="1119" height="723" rx="18" fill="#0d1117" stroke="#30373f"/>
+<text x="48" y="60" font-size="26" font-weight="700" fill="#e6edf3">What it costs to run the same model</text>
+<text x="48" y="88" font-size="15" font-weight="400" fill="#9aa5b1">Lower is better. Each metric has its own scale.</text>
+<text x="48" y="147" font-size="19" font-weight="600" fill="#e6edf3">Runtime footprint</text>
+<text x="48" y="172" font-size="14" font-weight="400" fill="#9aa5b1">About 30x smaller than PyTorch</text>
+<text x="480" y="146" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">ketum engine</text>
+<path d="M496 130H506.8a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4H496Z" fill="#4db6a6"/>
+<text x="522.8" y="146.5" font-size="15" font-weight="700" fill="#e6edf3">37 MB</text>
+<text x="480" y="178" font-size="14" font-weight="400" fill="#9aa5b1" text-anchor="end">Python ONNX FP32</text>
+<path d="M496 162H558.0a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4H496Z" fill="#8b949e"/>
+<text x="574.0" y="178.5" font-size="15" font-weight="500" fill="#e6edf3">165 MB</text>
+<text x="480" y="210" font-size="14" font-weight="400" fill="#9aa5b1" text-anchor="end">PyTorch BF16</text>
+<path d="M496 194H932.0a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4H496Z" fill="#8b949e"/>
+<text x="948.0" y="210.5" font-size="15" font-weight="500" fill="#e6edf3">1,100 MB</text>
+<path d="M48 248.5H1072" stroke="#232a32"/>
+<text x="48" y="287" font-size="19" font-weight="600" fill="#e6edf3">Peak RAM (32 KB text)</text>
+<text x="48" y="312" font-size="14" font-weight="400" fill="#9aa5b1">30% lower peak than PyTorch</text>
+<rect x="48" y="331" width="28" height="12" rx="2" fill="#8b949e"/>
+<rect x="64" y="331" width="3" height="12" fill="#0d1117"/>
+<text x="86" y="342" font-size="14" font-weight="400" fill="#9aa5b1">Full bar is peak, notch is after request</text>
+<text x="480" y="286" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">ketum engine</text>
+<path d="M496 270H797.9a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4H496Z" fill="#4db6a6"/>
+<rect x="708.5" y="270" width="3" height="22" fill="#0d1117"/>
+<text x="700.0" y="285.5" font-size="13" font-weight="500" fill="#08110f" text-anchor="end">1.42 after</text>
+<text x="813.9" y="286.5" font-size="15" font-weight="700" fill="#e6edf3">2.03 GiB peak</text>
+<text x="480" y="318" font-size="14" font-weight="400" fill="#9aa5b1" text-anchor="end">Python ONNX FP32</text>
+<path d="M496 302H806.9a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4H496Z" fill="#8b949e"/>
+<rect x="716.0" y="302" width="3" height="22" fill="#0d1117"/>
+<text x="707.5" y="317.5" font-size="13" font-weight="500" fill="#0d1117" text-anchor="end">1.47 after</text>
+<text x="822.9" y="318.5" font-size="15" font-weight="500" fill="#e6edf3">2.09 GiB peak</text>
+<text x="480" y="350" font-size="14" font-weight="400" fill="#9aa5b1" text-anchor="end">PyTorch BF16</text>
+<path d="M496 334H932.0a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4H496Z" fill="#8b949e"/>
+<rect x="681.3" y="334" width="3" height="22" fill="#0d1117"/>
+<text x="672.8" y="349.5" font-size="13" font-weight="500" fill="#0d1117" text-anchor="end">1.24 after</text>
+<text x="948.0" y="350.5" font-size="15" font-weight="500" fill="#e6edf3">2.92 GiB peak</text>
+<path d="M48 388.5H1072" stroke="#232a32"/>
+<text x="48" y="427" font-size="19" font-weight="600" fill="#e6edf3">Cold boot</text>
+<text x="48" y="452" font-size="14" font-weight="400" fill="#9aa5b1">3x faster than PyTorch</text>
+<text x="480" y="426" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">ketum engine</text>
+<path d="M496 410H639.4a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4H496Z" fill="#4db6a6"/>
+<text x="655.4" y="426.5" font-size="15" font-weight="700" fill="#e6edf3">1.40 s</text>
+<text x="480" y="458" font-size="14" font-weight="400" fill="#9aa5b1" text-anchor="end">Python ONNX FP32</text>
+<path d="M496 442H630.9a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4H496Z" fill="#8b949e"/>
+<text x="646.9" y="458.5" font-size="15" font-weight="500" fill="#e6edf3">1.32 s</text>
+<text x="480" y="490" font-size="14" font-weight="400" fill="#9aa5b1" text-anchor="end">PyTorch BF16</text>
+<path d="M496 474H932.0a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4H496Z" fill="#8b949e"/>
+<text x="948.0" y="490.5" font-size="15" font-weight="500" fill="#e6edf3">4.18 s</text>
+<path d="M48 528.5H1072" stroke="#232a32"/>
+<text x="48" y="567" font-size="19" font-weight="600" fill="#e6edf3">32 KB stress latency</text>
+<text x="48" y="592" font-size="14" font-weight="400" fill="#9aa5b1">Within 2% of Python ONNX, 6% less CPU</text>
+<text x="480" y="566" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">ketum engine</text>
+<path d="M496 550H932.0a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4H496Z" fill="#4db6a6"/>
+<text x="948.0" y="566.5" font-size="15" font-weight="700" fill="#e6edf3">4.99 s</text>
+<text x="480" y="598" font-size="14" font-weight="400" fill="#9aa5b1" text-anchor="end">Python ONNX FP32</text>
+<path d="M496 582H924.9a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4H496Z" fill="#8b949e"/>
+<text x="940.9" y="598.5" font-size="15" font-weight="500" fill="#e6edf3">4.91 s</text>
+<text x="480" y="630" font-size="14" font-weight="400" fill="#9aa5b1" text-anchor="end">PyTorch BF16</text>
+<path d="M496 614H855.3a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4H496Z" fill="#8b949e"/>
+<text x="871.3" y="630.5" font-size="15" font-weight="500" fill="#e6edf3">4.12 s</text>
+<path d="M48 668.5H1072" stroke="#232a32"/>
+<text x="48" y="697" font-size="13" font-weight="400" fill="#9aa5b1">2 inference threads on a Ryzen 9 9900X, 3-run interleaved medians. Footprint excludes model weights.</text>
+</svg>

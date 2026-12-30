@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
+  <title>ketum</title>
+  <desc>Two interlocked bars folded around a quiet center</desc>
+  <defs>
+    <linearGradient id="ketum-c4-left" gradientUnits="userSpaceOnUse" x1="44" y1="34" x2="70" y2="112">
+      <stop offset="0" stop-color="#4FE8C0"/><stop offset="1" stop-color="#0891B2"/>
+    </linearGradient>
+    <linearGradient id="ketum-c4-right" gradientUnits="userSpaceOnUse" x1="58" y1="16" x2="84" y2="94">
+      <stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M47 37L22 55.500Q10.500 64 22 72.500L76 112" stroke="url(#ketum-c4-left)"/>
+    <path d="M52 16L106 55.500Q117.500 64 106 72.500L81 91" stroke="url(#ketum-c4-right)"/>
+    <path d="M53 64H75" stroke="#10B981"/>
+  </g>
+</svg>

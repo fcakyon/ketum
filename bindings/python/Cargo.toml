@@ -1,0 +1,18 @@
+[package]
+name = "ketum-python"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[lib]
+name = "ketum"
+crate-type = ["cdylib"]
+
+[features]
+default = ["ort"]
+ort = ["dep:ketum-ort"]
+
+[dependencies]
+ketum-core = { path = "../../crates/ketum-core" }
+ketum-ort = { path = "../../crates/ketum-ort", optional = true }
+pyo3 = { version = "0.30", features = ["extension-module"] }

@@ -1,0 +1,1137 @@
+{
+  "labels": [
+    "national_id_number",
+    "passport_number",
+    "tax_id",
+    "iban",
+    "bank_account",
+    "routing_number",
+    "card_number",
+    "card_cvv",
+    "password",
+    "api_key",
+    "access_token"
+  ],
+  "excluded_labels": [
+    "person",
+    "full_name",
+    "first_name",
+    "middle_name",
+    "last_name",
+    "date_of_birth",
+    "email",
+    "phone_number",
+    "address",
+    "street_address",
+    "city",
+    "state_or_region",
+    "postal_code",
+    "country",
+    "username",
+    "ip_address",
+    "account_id",
+    "sensitive_date",
+    "document_date",
+    "expiration_date",
+    "transaction_date"
+  ],
+  "stub_model_cases": [
+    {
+      "name": "unified_profile_preserves_numbers_times_and_health",
+      "input": "Alice Morgan scheduled Sprint 6 at 3 PM for 45 ms latency targets. My blood pressure is 120 over 80 and knee hurts. password=synthetic-secret routing number 021000021.",
+      "identities": null,
+      "counters": null,
+      "expected_text": "Alice Morgan scheduled Sprint 6 at 3 PM for 45 ms latency targets. My blood pressure is 120 over 80 and knee hurts. password=[SECRET_1] routing number [ACCOUNT_1].",
+      "expected_redacted_spans": 2,
+      "expected_placeholder_counts": {
+        "SECRET": 1,
+        "ACCOUNT": 1
+      },
+      "expected_counters": {
+        "SECRET": 1,
+        "ACCOUNT": 1
+      }
+    },
+    {
+      "name": "preserves_names_emails_locations_dates_and_non_financial_terms",
+      "input": "İSTANBUL meeting with Fatih Akyön and Zeynep Yılmaz <zeynep@example.test> on 2026-11-20 about CVC benchmark, MaaS release, sales tax, memory bank, epoch 1794233220000 and ref 1234567890123456.",
+      "identities": null,
+      "counters": null,
+      "expected_text": "İSTANBUL meeting with Fatih Akyön and Zeynep Yılmaz <zeynep@example.test> on 2026-11-20 about CVC benchmark, MaaS release, sales tax, memory bank, epoch 1794233220000 and ref 1234567890123456.",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "masks_financial_credentials_and_cards_without_wiping_neighbors",
+      "input": "Başlangıç OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion İSTANBUL Dana's IBAN is TR33 0006 1005 1978 6457 8413 26. Fatih Akyön <fatih@example.test> in İstanbul. Card 4242-4242-4242-4242 cvv: 123 card cvc=9876. password=synthetic-secret api_key=sk-1234567890abcdef client_secret=synsecret99 db_password=correcthorse Bearer eyJhbGciOiJIUzI1NiJ9.syntheticpayload.sig. Annual salary is $180,000. W-2 and 1099-NEC forms are ready. Bank statement attached and routing number 021000021 saved. Maaş bordrosu ekte. Yeni maas: 50000 TL. Maas = 60000 TL. maas ödemesi tamam. brüt maas arttı. Maaşım yatirildi. Ahmet Yılmaz'ın T.C. Kimlik numarası: 12345678901 ve Vergi kimlik no: 1234567890. MaaS benchmark ve CVC konferansı açıklandı. Let's ship OpenScribe v2 with Fatih on Tuesday.",
+      "identities": null,
+      "counters": null,
+      "expected_text": "Başlangıç OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion İSTANBUL Dana's IBAN is [ACCOUNT_1]. Fatih Akyön <fatih@example.test> in İstanbul. Card [CARD_1] cvv: [CARD_2] card cvc=[CARD_3]. password=[SECRET_1] api_key=[SECRET_2] client_secret=[SECRET_3] db_password=[SECRET_4] Bearer [SECRET_5]. [FINANCIAL_NOTE_1] [FINANCIAL_NOTE_2] [FINANCIAL_NOTE_3] [FINANCIAL_NOTE_4] [FINANCIAL_NOTE_5] [FINANCIAL_NOTE_6] [FINANCIAL_NOTE_7] [FINANCIAL_NOTE_8] [FINANCIAL_NOTE_9] Ahmet Yılmaz'ın T.C. Kimlik numarası: [GOV_ID_1] ve Vergi kimlik no: [TAX_REF_1]. MaaS benchmark ve CVC konferansı açıklandı. Let's ship OpenScribe v2 with Fatih on Tuesday.",
+      "expected_redacted_spans": 20,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 1,
+        "CARD": 3,
+        "SECRET": 5,
+        "FINANCIAL_NOTE": 9,
+        "GOV_ID": 1,
+        "TAX_REF": 1
+      },
+      "expected_counters": {
+        "ACCOUNT": 1,
+        "CARD": 3,
+        "SECRET": 5,
+        "FINANCIAL_NOTE": 9,
+        "GOV_ID": 1,
+        "TAX_REF": 1
+      }
+    },
+    {
+      "name": "repo_token_ghu",
+      "input": "Use ghu_abcdefghij0123456789 here",
+      "identities": null,
+      "counters": null,
+      "expected_text": "Use [SECRET_1] here",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "SECRET": 1
+      },
+      "expected_counters": {
+        "SECRET": 1
+      }
+    },
+    {
+      "name": "repo_token_ghs",
+      "input": "Use ghs_abcdefghij0123456789 here",
+      "identities": null,
+      "counters": null,
+      "expected_text": "Use [SECRET_1] here",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "SECRET": 1
+      },
+      "expected_counters": {
+        "SECRET": 1
+      }
+    },
+    {
+      "name": "repo_token_akia",
+      "input": "Use AKIAABCDEFGHIJKLMNOP here",
+      "identities": null,
+      "counters": null,
+      "expected_text": "Use [SECRET_1] here",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "SECRET": 1
+      },
+      "expected_counters": {
+        "SECRET": 1
+      }
+    },
+    {
+      "name": "repo_token_aiza",
+      "input": "Use AIzaa1B2-a1B2-a1B2-a1B2-a1B2-a1B2-a1B2- here",
+      "identities": null,
+      "counters": null,
+      "expected_text": "Use [SECRET_1] here",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "SECRET": 1
+      },
+      "expected_counters": {
+        "SECRET": 1
+      }
+    },
+    {
+      "name": "multilingual_arabic_indic_spanish_and_french",
+      "input": "طارق المنصور أرسل رقم الآيبان SA03 8000 0000 6080 1016 7519 في الساعة 3. رقم الهوية الوطنية ١٠٩٨٧٦٥٤٣٢ والبطاقة ٤٢٤٢-٤٢٤٢-٤٢٤٢-٤٢٤٢. كلمة المرور: qamar-shams-88. كشف الحساب البنكي جاهز للإرسال. María Gómez NIF 48291034K o número fiscal: 3049182736451. Mot de passe: nuage-bleu-55 et déclaration d'impôts prête.",
+      "identities": null,
+      "counters": null,
+      "expected_text": "طارق المنصور أرسل رقم الآيبان [ACCOUNT_1] في الساعة 3. رقم الهوية الوطنية [GOV_ID_1] والبطاقة [CARD_1]. كلمة المرور: [SECRET_1]. [FINANCIAL_NOTE_1] María Gómez NIF 48291034K o número fiscal: [TAX_REF_1]. [FINANCIAL_NOTE_2]",
+      "expected_redacted_spans": 7,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 1,
+        "GOV_ID": 1,
+        "CARD": 1,
+        "SECRET": 1,
+        "FINANCIAL_NOTE": 2,
+        "TAX_REF": 1
+      },
+      "expected_counters": {
+        "ACCOUNT": 1,
+        "GOV_ID": 1,
+        "CARD": 1,
+        "SECRET": 1,
+        "FINANCIAL_NOTE": 2,
+        "TAX_REF": 1
+      }
+    },
+    {
+      "name": "deprecated_identities_turkish_folding",
+      "input": "Merhaba FATİH ve İstanbul ve Zeynep",
+      "identities": [
+        "Fatih",
+        "İstanbul"
+      ],
+      "counters": null,
+      "expected_text": "Merhaba [REDACTED_1] ve [REDACTED_2] ve Zeynep",
+      "expected_redacted_spans": 2,
+      "expected_placeholder_counts": {
+        "REDACTED": 2
+      },
+      "expected_counters": {
+        "REDACTED": 2
+      }
+    },
+    {
+      "name": "docs_email_before_after",
+      "input": "From: Dana Park\nSubject: Q4 launch vendor setup\nLet's pay Acme Cloud via IBAN DE89 3704 0044 0532 0130 00 (same IBAN DE89370400440532013000 as last invoice).\nMy T.C. Kimlik no: 12345678901 and api_key=sk-1234567890abcdef.\nAnnual salary is $180,000 for the new hire.\nMeet Fatih in Istanbul at 3 PM to review Sprint 6.",
+      "identities": null,
+      "counters": null,
+      "expected_text": "From: Dana Park\nSubject: Q4 launch vendor setup\nLet's pay Acme Cloud via IBAN [ACCOUNT_1] (same IBAN [ACCOUNT_1] as last invoice).\nMy T.C. Kimlik no: [GOV_ID_1] and api_key=[SECRET_1].\n[FINANCIAL_NOTE_1]\nMeet Fatih in Istanbul at 3 PM to review Sprint 6.",
+      "expected_redacted_spans": 5,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 2,
+        "GOV_ID": 1,
+        "SECRET": 1,
+        "FINANCIAL_NOTE": 1
+      },
+      "expected_counters": {
+        "ACCOUNT": 1,
+        "GOV_ID": 1,
+        "SECRET": 1,
+        "FINANCIAL_NOTE": 1
+      }
+    },
+    {
+      "name": "docs_caption_before_after",
+      "input": "Alice Morgan: Sprint 6 ships at 3 PM with 45 ms latency targets.\nDana Park: Let's move 4242-4242-4242-4242 off the staging config and use routing number 021000021.\nAlice Morgan: Agreed, my knee hurts after standing all morning, see you Thursday.",
+      "identities": null,
+      "counters": null,
+      "expected_text": "Alice Morgan: Sprint 6 ships at 3 PM with 45 ms latency targets.\nDana Park: Let's move [CARD_1] off the staging config and use routing number [ACCOUNT_1].\nAlice Morgan: Agreed, my knee hurts after standing all morning, see you Thursday.",
+      "expected_redacted_spans": 2,
+      "expected_placeholder_counts": {
+        "CARD": 1,
+        "ACCOUNT": 1
+      },
+      "expected_counters": {
+        "CARD": 1,
+        "ACCOUNT": 1
+      }
+    },
+    {
+      "name": "delimited_secrets_nfd_labels_and_tech_maas",
+      "input": "api_key=my_secret_value_99, next=ok {\"api_key\": \"json_secret_123\", \"ok\": 1} {\"auth\": \"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\"} Authorization: Bearer bearerTokenValue987654, host=example.com (password=WrappedPass123). T.C. Ki̇mli̇k No: 12345678901 Vergi Ki̇mli̇k No: 1234567890 número de cuenta: ES1234567890 numéro de sécurité sociale: 185057800608436 ŞİFRE=GizliParola123 We migrated to MaaS 3.5 for bare metal provisioning yesterday.",
+      "identities": null,
+      "counters": null,
+      "expected_text": "api_key=[SECRET_1], next=ok {\"api_key\": \"[SECRET_2]\", \"ok\": 1} {\"auth\": \"Bearer [SECRET_3]\"} Authorization: Bearer [SECRET_4], host=example.com (password=[SECRET_5]). T.C. Ki̇mli̇k No: [GOV_ID_1] Vergi Ki̇mli̇k No: [TAX_REF_1] número de cuenta: [ACCOUNT_1] numéro de sécurité sociale: [GOV_ID_2] ŞİFRE=[SECRET_6] We migrated to MaaS 3.5 for bare metal provisioning yesterday.",
+      "expected_redacted_spans": 10,
+      "expected_placeholder_counts": {
+        "SECRET": 6,
+        "GOV_ID": 2,
+        "TAX_REF": 1,
+        "ACCOUNT": 1
+      },
+      "expected_counters": {
+        "SECRET": 6,
+        "GOV_ID": 2,
+        "TAX_REF": 1,
+        "ACCOUNT": 1
+      }
+    },
+    {
+      "name": "cvv_combining_mark_boundary",
+      "input": "CVV 742\u0301",
+      "identities": null,
+      "counters": null,
+      "expected_text": "CVV [CARD_1]\u0301",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "CARD": 1
+      },
+      "expected_counters": {
+        "CARD": 1
+      }
+    },
+    {
+      "name": "iban_combining_mark_boundary",
+      "input": "DE89370400440532013000\u0301",
+      "identities": null,
+      "counters": null,
+      "expected_text": "[ACCOUNT_1]\u0301",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 1
+      },
+      "expected_counters": {
+        "ACCOUNT": 1
+      }
+    },
+    {
+      "name": "secret_token_combining_mark_boundary",
+      "input": "token sk-1234567890abcdef\u0301",
+      "identities": null,
+      "counters": null,
+      "expected_text": "token [SECRET_1]\u0301",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "SECRET": 1
+      },
+      "expected_counters": {
+        "SECRET": 1
+      }
+    }
+  ],
+  "counter_continuation_cases": [
+    {
+      "name": "secret_counter_step_1",
+      "input": "api_key=chunk_one_secret",
+      "counters": null,
+      "expected_text": "api_key=[SECRET_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "SECRET": 1
+      },
+      "expected_counters": {
+        "SECRET": 1
+      }
+    },
+    {
+      "name": "secret_counter_step_2",
+      "input": "password=chunk_two_secret",
+      "counters": {
+        "SECRET": 1
+      },
+      "expected_text": "password=[SECRET_2]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "SECRET": 1
+      },
+      "expected_counters": {
+        "SECRET": 2
+      }
+    }
+  ],
+  "target_span_cases": [
+    {
+      "name": "value_consistent_typed_placeholders_across_document",
+      "label": "iban",
+      "needle": "IBAN DE89 3704 0044 0532 0130 00",
+      "input": "Use IBAN DE89 3704 0044 0532 0130 00 for invoice A. Backup IBAN is TR33 0006 1005 1978 6457 8413 26. Confirm DE89370400440532013000 again. Token api_key=tok-one-99999999 and retry api_key=tok-one-99999999 vs api_key=tok-two-88888888.",
+      "expected_text": "Use IBAN [ACCOUNT_1] for invoice A. Backup IBAN is [ACCOUNT_2]. Confirm [ACCOUNT_1] again. Token api_key=[SECRET_1] and retry api_key=[SECRET_1] vs api_key=[SECRET_2].",
+      "expected_redacted_spans": 6,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 3,
+        "SECRET": 3
+      },
+      "expected_counters": {
+        "ACCOUNT": 2,
+        "SECRET": 2
+      }
+    },
+    {
+      "name": "fp_00_bank_account",
+      "label": "bank_account",
+      "needle": "4fa40373",
+      "input": "See commit 4fa40373 and PR #316.",
+      "expected_text": "See commit 4fa40373 and PR #316.",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "fp_01_bank_account",
+      "label": "bank_account",
+      "needle": "84729103",
+      "input": "Order 84729103 shipped yesterday",
+      "expected_text": "Order 84729103 shipped yesterday",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "fp_02_card_number",
+      "label": "card_number",
+      "needle": "1794233220000",
+      "input": "epoch 1794233220000 recorded",
+      "expected_text": "epoch 1794233220000 recorded",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "fp_03_card_cvv",
+      "label": "card_cvv",
+      "needle": "304",
+      "input": "Meeting at 2026 in room 304",
+      "expected_text": "Meeting at 2026 in room 304",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "fp_04_bank_account",
+      "label": "bank_account",
+      "needle": "2026-12-29",
+      "input": "Created your account on 2026-12-29",
+      "expected_text": "Created your account on 2026-12-29",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "fp_05_bank_account",
+      "label": "bank_account",
+      "needle": "14:30",
+      "input": "Account v2 login at 14:30",
+      "expected_text": "Account v2 login at 14:30",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "fp_06_bank_account",
+      "label": "bank_account",
+      "needle": "192.168.1.10",
+      "input": "Host 192.168.1.10 bank ready",
+      "expected_text": "Host 192.168.1.10 bank ready",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "fp_07_bank_account",
+      "label": "bank_account",
+      "needle": "2fa",
+      "input": "GitHub account 2fa enabled",
+      "expected_text": "GitHub account 2fa enabled",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "fp_08_iban",
+      "label": "iban",
+      "needle": "1234567890",
+      "input": "Release tag 1234567890",
+      "expected_text": "Release tag 1234567890",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "fp_09_routing_number",
+      "label": "routing_number",
+      "needle": "123456789",
+      "input": "Build 123456789 passed",
+      "expected_text": "Build 123456789 passed",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "fp_10_passport_number",
+      "label": "passport_number",
+      "needle": "9f3a1204",
+      "input": "Deploy sha 9f3a1204 succeeded",
+      "expected_text": "Deploy sha 9f3a1204 succeeded",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "fp_11_national_id_number",
+      "label": "national_id_number",
+      "needle": "12345678",
+      "input": "Ticket 12345678 closed",
+      "expected_text": "Ticket 12345678 closed",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "fp_12_bank_account",
+      "label": "bank_account",
+      "needle": "4fa40373",
+      "input": "Fixed bank sync bug in commit 4fa40373.",
+      "expected_text": "Fixed bank sync bug in commit 4fa40373.",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "fp_13_bank_account",
+      "label": "bank_account",
+      "needle": "2026",
+      "input": "Updated bank account in 2026",
+      "expected_text": "Updated bank account in 2026",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "fp_14_card_number",
+      "label": "card_number",
+      "needle": "²²²²²²²²²²²²²²²²",
+      "input": "Card ²²²²²²²²²²²²²²²²",
+      "expected_text": "Card ²²²²²²²²²²²²²²²²",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "fp_15_tax_id",
+      "label": "tax_id",
+      "needle": "202612",
+      "input": "Sprint 202612 release notes",
+      "expected_text": "Sprint 202612 release notes",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "tp_00_card_number",
+      "label": "card_number",
+      "needle": "4242-4242-4242-4242",
+      "input": "Pay 4242-4242-4242-4242 now",
+      "expected_text": "Pay [CARD_1] now",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "CARD": 1
+      },
+      "expected_counters": {
+        "CARD": 1
+      }
+    },
+    {
+      "name": "tp_01_card_number",
+      "label": "card_number",
+      "needle": "4111 2222 3333 4444",
+      "input": "Card 4111 2222 3333 4444",
+      "expected_text": "Card [CARD_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "CARD": 1
+      },
+      "expected_counters": {
+        "CARD": 1
+      }
+    },
+    {
+      "name": "tp_02_card_cvv",
+      "label": "card_cvv",
+      "needle": "742",
+      "input": "Use card cvv 742 at checkout.",
+      "expected_text": "Use card cvv [CARD_1] at checkout.",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "CARD": 1
+      },
+      "expected_counters": {
+        "CARD": 1
+      }
+    },
+    {
+      "name": "tp_03_card_cvv",
+      "label": "card_cvv",
+      "needle": "2024",
+      "input": "Use card cvv 2024 at checkout.",
+      "expected_text": "Use card cvv [CARD_1] at checkout.",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "CARD": 1
+      },
+      "expected_counters": {
+        "CARD": 1
+      }
+    },
+    {
+      "name": "tp_04_card_cvv",
+      "label": "card_cvv",
+      "needle": "1984",
+      "input": "Amex security code 1984",
+      "expected_text": "Amex security code [CARD_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "CARD": 1
+      },
+      "expected_counters": {
+        "CARD": 1
+      }
+    },
+    {
+      "name": "tp_05_card_cvv",
+      "label": "card_cvv",
+      "needle": "７４２",
+      "input": "Card cvv ７４２",
+      "expected_text": "Card cvv [CARD_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "CARD": 1
+      },
+      "expected_counters": {
+        "CARD": 1
+      }
+    },
+    {
+      "name": "tp_06_card_cvv",
+      "label": "card_cvv",
+      "needle": "security code 742",
+      "input": "Card security code 742",
+      "expected_text": "Card [CARD_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "CARD": 1
+      },
+      "expected_counters": {
+        "CARD": 1
+      }
+    },
+    {
+      "name": "tp_07_card_cvv",
+      "label": "card_cvv",
+      "needle": "güvenlik kodu: 742",
+      "input": "Kart güvenlik kodu: 742",
+      "expected_text": "Kart [CARD_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "CARD": 1
+      },
+      "expected_counters": {
+        "CARD": 1
+      }
+    },
+    {
+      "name": "tp_08_card_number",
+      "label": "card_number",
+      "needle": "４１１１ ２２２２ ３３３３ ４４４４",
+      "input": "Card ４１１１ ２２２２ ３３３３ ４４４４",
+      "expected_text": "Card [CARD_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "CARD": 1
+      },
+      "expected_counters": {
+        "CARD": 1
+      }
+    },
+    {
+      "name": "tp_09_card_number",
+      "label": "card_number",
+      "needle": "Credit card number 4111 2222 3333 4444",
+      "input": "Credit card number 4111 2222 3333 4444",
+      "expected_text": "[CARD_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "CARD": 1
+      },
+      "expected_counters": {
+        "CARD": 1
+      }
+    },
+    {
+      "name": "tp_10_card_number",
+      "label": "card_number",
+      "needle": "card4242-4242-4242-4242",
+      "input": "Pay card4242-4242-4242-4242 now",
+      "expected_text": "Pay [CARD_1] now",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "CARD": 1
+      },
+      "expected_counters": {
+        "CARD": 1
+      }
+    },
+    {
+      "name": "tp_11_card_number",
+      "label": "card_number",
+      "needle": "card4243-4242-2024-12-03",
+      "input": "Pay card4243-4242-2024-12-03",
+      "expected_text": "Pay [CARD_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "CARD": 1
+      },
+      "expected_counters": {
+        "CARD": 1
+      }
+    },
+    {
+      "name": "tp_12_password",
+      "label": "password",
+      "needle": "saffron\n[B]",
+      "input": "Password is saffron\n[B] Done",
+      "expected_text": "Password is [SECRET_1] Done",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "SECRET": 1
+      },
+      "expected_counters": {
+        "SECRET": 1
+      }
+    },
+    {
+      "name": "tp_13_routing_number",
+      "label": "routing_number",
+      "needle": "ABA 021000021",
+      "input": "ABA 021000021",
+      "expected_text": "[ACCOUNT_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 1
+      },
+      "expected_counters": {
+        "ACCOUNT": 1
+      }
+    },
+    {
+      "name": "tp_14_bank_account",
+      "label": "bank_account",
+      "needle": "حساب ١٢٣٤٥٦٧٨",
+      "input": "حساب ١٢٣٤٥٦٧٨",
+      "expected_text": "[ACCOUNT_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 1
+      },
+      "expected_counters": {
+        "ACCOUNT": 1
+      }
+    },
+    {
+      "name": "tp_15_iban",
+      "label": "iban",
+      "needle": "DE89 3704 0044 0532 0130 00",
+      "input": "IBAN DE89 3704 0044 0532 0130 00",
+      "expected_text": "IBAN [ACCOUNT_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 1
+      },
+      "expected_counters": {
+        "ACCOUNT": 1
+      }
+    },
+    {
+      "name": "tp_16_bank_account",
+      "label": "bank_account",
+      "needle": "ACCT998877",
+      "input": "Send ACCT998877.",
+      "expected_text": "Send [ACCOUNT_1].",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 1
+      },
+      "expected_counters": {
+        "ACCOUNT": 1
+      }
+    },
+    {
+      "name": "tp_17_bank_account",
+      "label": "bank_account",
+      "needle": "12A34567",
+      "input": "Bank account 12A34567",
+      "expected_text": "Bank account [ACCOUNT_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 1
+      },
+      "expected_counters": {
+        "ACCOUNT": 1
+      }
+    },
+    {
+      "name": "tp_18_bank_account",
+      "label": "bank_account",
+      "needle": "1234-AB-5678",
+      "input": "My account is 1234-AB-5678",
+      "expected_text": "My account is [ACCOUNT_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 1
+      },
+      "expected_counters": {
+        "ACCOUNT": 1
+      }
+    },
+    {
+      "name": "tp_19_bank_account",
+      "label": "bank_account",
+      "needle": "2024",
+      "input": "Account no: 2024",
+      "expected_text": "Account no: [ACCOUNT_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 1
+      },
+      "expected_counters": {
+        "ACCOUNT": 1
+      }
+    },
+    {
+      "name": "tp_20_bank_account",
+      "label": "bank_account",
+      "needle": "4012883910",
+      "input": "Wire to 4012883910 please",
+      "expected_text": "Wire to [ACCOUNT_1] please",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 1
+      },
+      "expected_counters": {
+        "ACCOUNT": 1
+      }
+    },
+    {
+      "name": "tp_21_bank_account",
+      "label": "bank_account",
+      "needle": "6298741",
+      "input": "Hesap numaram 6298741",
+      "expected_text": "Hesap numaram [ACCOUNT_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 1
+      },
+      "expected_counters": {
+        "ACCOUNT": 1
+      }
+    },
+    {
+      "name": "tp_22_routing_number",
+      "label": "routing_number",
+      "needle": "021000021",
+      "input": "Routing 021000021 for ACH",
+      "expected_text": "Routing [ACCOUNT_1] for ACH",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 1
+      },
+      "expected_counters": {
+        "ACCOUNT": 1
+      }
+    },
+    {
+      "name": "tp_23_routing_number",
+      "label": "routing_number",
+      "needle": "12-34-56",
+      "input": "Sort code 12-34-56",
+      "expected_text": "Sort code [ACCOUNT_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 1
+      },
+      "expected_counters": {
+        "ACCOUNT": 1
+      }
+    },
+    {
+      "name": "tp_24_national_id_number",
+      "label": "national_id_number",
+      "needle": "123-45-6789",
+      "input": "My number is 123-45-6789",
+      "expected_text": "My number is [GOV_ID_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "GOV_ID": 1
+      },
+      "expected_counters": {
+        "GOV_ID": 1
+      }
+    },
+    {
+      "name": "tp_25_national_id_number",
+      "label": "national_id_number",
+      "needle": "48291034K",
+      "input": "María Gómez NIF 48291034K",
+      "expected_text": "María Gómez NIF [GOV_ID_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "GOV_ID": 1
+      },
+      "expected_counters": {
+        "GOV_ID": 1
+      }
+    },
+    {
+      "name": "tp_26_passport_number",
+      "label": "passport_number",
+      "needle": "U12345678",
+      "input": "Passport U12345678 expires soon",
+      "expected_text": "Passport [GOV_ID_1] expires soon",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "GOV_ID": 1
+      },
+      "expected_counters": {
+        "GOV_ID": 1
+      }
+    },
+    {
+      "name": "tp_27_tax_id",
+      "label": "tax_id",
+      "needle": "12345 67890",
+      "input": "My taxpayer ref 12345 67890 is needed",
+      "expected_text": "My taxpayer ref [TAX_REF_1] is needed",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "TAX_REF": 1
+      },
+      "expected_counters": {
+        "TAX_REF": 1
+      }
+    },
+    {
+      "name": "tp_28_bank_account",
+      "label": "bank_account",
+      "needle": "123456789",
+      "input": "Beneficiary account ref 123456789",
+      "expected_text": "Beneficiary account ref [ACCOUNT_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 1
+      },
+      "expected_counters": {
+        "ACCOUNT": 1
+      }
+    },
+    {
+      "name": "tp_29_tax_id",
+      "label": "tax_id",
+      "needle": "367937980",
+      "input": "My SSN is 367937980",
+      "expected_text": "My SSN is [TAX_REF_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "TAX_REF": 1
+      },
+      "expected_counters": {
+        "TAX_REF": 1
+      }
+    },
+    {
+      "name": "tp_30_password",
+      "label": "password",
+      "needle": "Cardinal72",
+      "input": "Wifi password Cardinal72",
+      "expected_text": "Wifi password [SECRET_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "SECRET": 1
+      },
+      "expected_counters": {
+        "SECRET": 1
+      }
+    },
+    {
+      "name": "tp_31_password",
+      "label": "password",
+      "needle": "CVCtree99",
+      "input": "Wifi password CVCtree99",
+      "expected_text": "Wifi password [SECRET_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "SECRET": 1
+      },
+      "expected_counters": {
+        "SECRET": 1
+      }
+    },
+    {
+      "name": "tp_32_card_number",
+      "label": "card_number",
+      "needle": "Card2468pine",
+      "input": "Şifre Card2468pine",
+      "expected_text": "Şifre [CARD_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "CARD": 1
+      },
+      "expected_counters": {
+        "CARD": 1
+      }
+    },
+    {
+      "name": "tp_33_card_cvv",
+      "label": "card_cvv",
+      "needle": "1984",
+      "input": "Şifre 1984",
+      "expected_text": "Şifre [CARD_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "CARD": 1
+      },
+      "expected_counters": {
+        "CARD": 1
+      }
+    },
+    {
+      "name": "tp_34_tax_id",
+      "label": "tax_id",
+      "needle": "1234567890",
+      "input": "Vergi no 1234567890",
+      "expected_text": "Vergi no [TAX_REF_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "TAX_REF": 1
+      },
+      "expected_counters": {
+        "TAX_REF": 1
+      }
+    },
+    {
+      "name": "tp_35_tax_id",
+      "label": "tax_id",
+      "needle": "12-3456789",
+      "input": "EIN 12-3456789 on W-9",
+      "expected_text": "EIN [TAX_REF_1] on W-9",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "TAX_REF": 1
+      },
+      "expected_counters": {
+        "TAX_REF": 1
+      }
+    }
+  ],
+  "overeager_model_cases": [
+    {
+      "name": "kept_name",
+      "input": "Let's ship OpenScribe v2 with Fatih.",
+      "expected_text": "Let's ship OpenScribe v2 with Fatih.",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "masked_secret",
+      "input": "My wifi password is horse-battery-staple.",
+      "expected_text": "My wifi password is [SECRET_1].",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "SECRET": 1
+      },
+      "expected_counters": {
+        "SECRET": 1
+      }
+    },
+    {
+      "name": "kept_acronym",
+      "input": "CVC benchmark release.",
+      "expected_text": "CVC benchmark release.",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "masked_cvv",
+      "input": "Use card cvv 742 at checkout.",
+      "expected_text": "Use card cvv [CARD_1] at checkout.",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "CARD": 1
+      },
+      "expected_counters": {
+        "CARD": 1
+      }
+    }
+  ],
+  "batch_cases": [
+    {
+      "name": "batch_isolates_items_shares_placeholders",
+      "detector": "stub",
+      "inputs": [
+        "First item with DE89 3704 0044 0532 0130 00 and ACCT998877.",
+        "",
+        "Repeat DE89370400440532013000 plus TR33 0006 1005 1978 6457 8413 26.",
+        "   "
+      ],
+      "expected_texts": [
+        "First item with [ACCOUNT_1] and [ACCOUNT_2].",
+        "",
+        "Repeat [ACCOUNT_1] plus [ACCOUNT_3].",
+        "   "
+      ],
+      "expected_redacted_spans": 4,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 4
+      },
+      "expected_counters": {
+        "ACCOUNT": 3
+      }
+    },
+    {
+      "name": "batch_context_no_bleed",
+      "detector": "overeager",
+      "inputs": [
+        "Last word is password",
+        "Fatih"
+      ],
+      "expected_texts": [
+        "Last word is password",
+        "Fatih"
+      ],
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "batch_alim_seg_markers",
+      "detector": "stub",
+      "inputs": [
+        "Header password",
+        "Fatih ships code 00000001 and ACCT998877",
+        "=== alim seg 00000001 ===\nDE89370400440532013000"
+      ],
+      "expected_texts": [
+        "Header password",
+        "Fatih ships code 00000001 and [ACCOUNT_1]",
+        "=== alim seg 00000001 ===\n[ACCOUNT_2]"
+      ],
+      "expected_redacted_spans": 2,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 2
+      },
+      "expected_counters": {
+        "ACCOUNT": 2
+      }
+    }
+  ],
+  "trailing_and_turkish_cases": [
+    {
+      "name": "trailing_period_clamped",
+      "detector": "trailing_period",
+      "input": "Account 9988",
+      "expected_text": "Account [ACCOUNT_1]",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 1
+      },
+      "expected_counters": {
+        "ACCOUNT": 1
+      }
+    },
+    {
+      "name": "trailing_period_pure_padding",
+      "detector": "trailing_period",
+      "input": "Signed padonly",
+      "expected_text": "Signed padonly",
+      "expected_redacted_spans": 0,
+      "expected_placeholder_counts": {},
+      "expected_counters": {}
+    },
+    {
+      "name": "turkish_capital_i_offset_mapping",
+      "detector": "lowercasing_stub",
+      "input": "İSTANBUL Fatih Akyön ACCT998877 sonrası normal metin.",
+      "expected_text": "İSTANBUL Fatih Akyön [ACCOUNT_1] sonrası normal metin.",
+      "expected_redacted_spans": 1,
+      "expected_placeholder_counts": {
+        "ACCOUNT": 1
+      },
+      "expected_counters": {
+        "ACCOUNT": 1
+      }
+    }
+  ]
+}

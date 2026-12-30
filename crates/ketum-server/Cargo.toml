@@ -1,0 +1,20 @@
+[package]
+name = "ketum-server"
+description = "HTTP v3 PII redaction sidecar compatible with Alim's /health and /redact contract"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "ketum-server"
+path = "src/main.rs"
+
+[dependencies]
+axum.workspace = true
+ketum-core = { path = "../ketum-core" }
+ketum-ort = { path = "../ketum-ort" }
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
