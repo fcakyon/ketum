@@ -325,40 +325,56 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    env:
-      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.verify-tag.outputs.sha }}
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
-      - uses: ./.github/actions/setup-wasm-pack
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          registry-url: https://registry.npmjs.org
       - name: Skip if version already exists on npm
         id: check
         env:
           VERSION: ${{ needs.verify-tag.outputs.version }}
         run: |
-          code=$(curl -s -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/ketum/${VERSION}")
-          if [ "$code" = "200" ]; then
-            echo "ketum@${VERSION} already published, skipping"
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-          fi
+          body=$(mktemp)
+          trap 'rm -f "$body"' EXIT
+          code=$(curl -sS --retry 3 --retry-delay 2 --connect-timeout 15 --max-time 30 -o "$body" -w '%{http_code}' "https://registry.npmjs.org/ketum/${VERSION}")
+          case "$code" in
+            200)
+              echo "ketum@${VERSION} already published, skipping"
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              ;;
+            404)
+              echo "skip=false" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "Unexpected HTTP ${code} checking ketum@${VERSION} on npm" >&2
+              exit 1
+              ;;
+          esac
+      - if: steps.check.outputs.skip != 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify-tag.outputs.sha }}
+      - if: steps.check.outputs.skip != 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - if: steps.check.outputs.skip != 'true'
+        uses: Swatinem/rust-cache@v2
+      - if: steps.check.outputs.skip != 'true'
+        uses: ./.github/actions/setup-wasm-pack
+      - if: steps.check.outputs.skip != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
       - if: steps.check.outputs.skip != 'true'
         run: node scripts/build-npm.mjs
       - if: steps.check.outputs.skip != 'true'
         working-directory: packages/npm
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          if [ -n "${NODE_AUTH_TOKEN:-}" ]; then
-            npm publish --access public
+          if [ -n "${NPM_TOKEN:-}" ]; then
+            npmrc=$(mktemp)
+            trap 'rm -f "$npmrc"' EXIT
+            printf '//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n' > "$npmrc"
+            NPM_CONFIG_USERCONFIG="$npmrc" npm publish --access public
           else
             npm publish --provenance --access public
           fi
