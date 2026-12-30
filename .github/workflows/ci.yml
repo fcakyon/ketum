@@ -64,8 +64,8 @@ jobs:
         with:
           working-directory: bindings/python
           command: build
-          args: --release --out dist -i python3.12 --compatibility manylinux_2_39
-          manylinux: off
+          args: --release --out dist -i python
+          container: off
       - name: Install and smoke-test wheel
         run: |
           python -m venv /tmp/ketum-wheel-test
@@ -92,9 +92,7 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
-      - uses: jetli/wasm-pack-action@v0.4.0
-        with:
-          version: latest
+      - uses: ./.github/actions/setup-wasm-pack
       - uses: actions/setup-node@v4
         with:
           node-version: "24"

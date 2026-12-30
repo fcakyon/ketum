@@ -15,4 +15,4 @@ ort = ["dep:ketum-ort"]
 [dependencies]
 ketum-core = { path = "../../crates/ketum-core" }
 ketum-ort = { path = "../../crates/ketum-ort", optional = true }
-pyo3 = { version = "0.30", features = ["extension-module"] }
+pyo3 = { version = "0.30", features = ["abi3-py310", "extension-module"] }
