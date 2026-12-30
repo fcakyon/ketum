@@ -4,9 +4,13 @@ description = "Native ONNX Runtime GLiNER2 backend for ketum"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories = ["text-processing", "science"]
+readme.workspace = true
 
 [dependencies]
-ketum-core = { path = "../ketum-core" }
+ketum-core.workspace = true
 ndarray.workspace = true
 ort.workspace = true
 serde.workspace = true

@@ -1,0 +1,373 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to release (for example v0.1.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify-tag:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      minor: ${{ steps.meta.outputs.minor }}
+      sha: ${{ steps.meta.outputs.sha }}
+      is_latest: ${{ steps.meta.outputs.is_latest }}
+      is_latest_minor: ${{ steps.meta.outputs.is_latest_minor }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: resolve
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$REF_NAME"
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Tag must match vX.Y.Z (got $TAG)" >&2
+            exit 1
+          fi
+          git fetch --force --tags origin
+          if ! SHA="$(git rev-parse --verify "refs/tags/${TAG}^{commit}")"; then
+            echo "Tag refs/tags/${TAG} does not exist" >&2
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.resolve.outputs.sha }}
+      - id: meta
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
+          SHA: ${{ steps.resolve.outputs.sha }}
+        run: |
+          VERSION="${TAG#v}"
+          MINOR="${VERSION%.*}"
+          python3 scripts/check-versions.py --tag "$TAG"
+          read -r IS_LATEST IS_LATEST_MINOR <<< "$(python3 - "$VERSION" <<'PY'
+          import re, subprocess, sys
+          target = tuple(int(p) for p in sys.argv[1].split("."))
+          tags = subprocess.check_output(["git", "tag", "-l", "v*"], text=True).splitlines()
+          semvers = []
+          for t in tags:
+              if re.match(r"^v\d+\.\d+\.\d+$", t):
+                  semvers.append(tuple(int(p) for p in t[1:].split(".")))
+          is_latest = "true" if target >= max(semvers, default=target) else "false"
+          same_minor = [v for v in semvers if v[:2] == target[:2]]
+          is_latest_minor = "true" if target >= max(same_minor, default=target) else "false"
+          print(is_latest, is_latest_minor)
+          PY
+          )"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "minor=$MINOR" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "is_latest=$IS_LATEST" >> "$GITHUB_OUTPUT"
+          echo "is_latest_minor=$IS_LATEST_MINOR" >> "$GITHUB_OUTPUT"
+
+  release-binaries:
+    needs: verify-tag
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-24.04-arm
+          - target: aarch64-apple-darwin
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify-tag.outputs.sha }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build, archive, and verify extracted ketum-server
+        env:
+          TAG: ${{ needs.verify-tag.outputs.tag }}
+          TARGET: ${{ matrix.target }}
+        run: bash scripts/package-server.sh "$TAG" "$TARGET"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binary-${{ matrix.target }}
+          path: dist/ketum-server-*.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+
+  publish-github-release:
+    needs: [verify-tag, release-binaries]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify-tag.outputs.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: binary-*
+          merge-multiple: true
+          path: dist
+      - name: Generate SHA256SUMS.txt
+        working-directory: dist
+        run: |
+          sha256sum ketum-server-*.tar.gz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Create or resume GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.verify-tag.outputs.tag }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" dist/ketum-server-*.tar.gz dist/SHA256SUMS.txt --verify-tag --generate-notes
+            exit 0
+          fi
+          EXISTING="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+          MISSING=()
+          for file in dist/ketum-server-*.tar.gz dist/SHA256SUMS.txt; do
+            name="$(basename "$file")"
+            if ! printf '%s\n' "$EXISTING" | grep -Fxq "$name"; then
+              MISSING+=("$file")
+            fi
+          done
+          if [ "${#MISSING[@]}" -gt 0 ]; then
+            gh release upload "$TAG" "${MISSING[@]}"
+          else
+            echo "All release assets already present for ${TAG}"
+          fi
+
+  publish-ghcr:
+    needs: [verify-tag, release-binaries]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify-tag.outputs.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: binary-x86_64-unknown-linux-gnu
+          path: dist/amd64
+      - uses: actions/download-artifact@v4
+        with:
+          name: binary-aarch64-unknown-linux-gnu
+          path: dist/arm64
+      - name: Stage verified prebuilt binaries
+        env:
+          TAG: ${{ needs.verify-tag.outputs.tag }}
+        run: |
+          mkdir -p prebuilt/amd64 prebuilt/arm64
+          tar -xzf "dist/amd64/ketum-server-${TAG}-x86_64-unknown-linux-gnu.tar.gz" -C dist/amd64
+          tar -xzf "dist/arm64/ketum-server-${TAG}-aarch64-unknown-linux-gnu.tar.gz" -C dist/arm64
+          cp "dist/amd64/ketum-server-${TAG}-x86_64-unknown-linux-gnu/ketum-server" prebuilt/amd64/ketum-server
+          cp "dist/arm64/ketum-server-${TAG}-aarch64-unknown-linux-gnu/ketum-server" prebuilt/arm64/ketum-server
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push multi-arch GHCR image
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/ketum-server
+          TAG: ${{ needs.verify-tag.outputs.tag }}
+          MINOR: ${{ needs.verify-tag.outputs.minor }}
+          IS_LATEST: ${{ needs.verify-tag.outputs.is_latest }}
+          IS_LATEST_MINOR: ${{ needs.verify-tag.outputs.is_latest_minor }}
+        run: |
+          IMAGE_LOWER="${IMAGE,,}"
+          TAGS=("--tag" "${IMAGE_LOWER}:${TAG}")
+          if [ "$IS_LATEST_MINOR" = "true" ]; then
+            TAGS+=("--tag" "${IMAGE_LOWER}:${MINOR}")
+          fi
+          if [ "$IS_LATEST" = "true" ]; then
+            TAGS+=("--tag" "${IMAGE_LOWER}:latest")
+          fi
+          docker buildx build \
+            --file Dockerfile.release \
+            --platform linux/amd64,linux/arm64 \
+            "${TAGS[@]}" \
+            --push \
+            .
+
+  publish-crates:
+    needs: verify-tag
+    runs-on: ubuntu-24.04
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify-tag.outputs.sha }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Authenticate to crates.io via Trusted Publishing
+        id: crates-auth
+        if: env.CARGO_REGISTRY_TOKEN == ''
+        uses: rust-lang/crates-io-auth-action@v1
+      - name: Publish crates in dependency order
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.crates-auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN }}
+          VERSION: ${{ needs.verify-tag.outputs.version }}
+        run: |
+          publish_if_missing() {
+            crate="$1"
+            code=$(curl -s -o /dev/null -w '%{http_code}' -H 'User-Agent: ketum-release' "https://crates.io/api/v1/crates/${crate}/${VERSION}")
+            if [ "$code" = "200" ]; then
+              echo "${crate} ${VERSION} already published, skipping"
+              return 0
+            fi
+            cargo publish -p "$crate" --locked
+          }
+          wait_for_sparse_index() {
+            crate="$1"
+            p1="${crate:0:2}"
+            p2="${crate:2:2}"
+            url="https://index.crates.io/${p1}/${p2}/${crate}"
+            for _ in $(seq 1 40); do
+              if curl -fsSL -H 'User-Agent: ketum-release' "$url" 2>/dev/null | grep -q "\"vers\":\"${VERSION}\""; then
+                return 0
+              fi
+              sleep 3
+            done
+            echo "Timed out waiting for ${crate} ${VERSION} in sparse index" >&2
+            exit 1
+          }
+          publish_if_missing ketum-core
+          wait_for_sparse_index ketum-core
+          publish_if_missing ketum-ort
+          wait_for_sparse_index ketum-ort
+          publish_if_missing ketum-server
+
+  build-wheels:
+    needs: verify-tag
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: x86_64
+            args: --release --out dist --compatibility manylinux_2_39
+            manylinux: off
+          - runner: ubuntu-24.04-arm
+            target: aarch64
+            args: --release --out dist --compatibility manylinux_2_39
+            manylinux: off
+          - runner: macos-15
+            target: aarch64-apple-darwin
+            args: --release --out dist
+            manylinux: ""
+          - runner: windows-latest
+            target: x64
+            args: --release --out dist
+            manylinux: ""
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify-tag.outputs.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: PyO3/maturin-action@v1
+        with:
+          working-directory: bindings/python
+          target: ${{ matrix.target }}
+          command: build
+          args: ${{ matrix.args }}
+          manylinux: ${{ matrix.manylinux }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.runner }}
+          path: bindings/python/dist/*.whl
+          compression-level: 0
+          if-no-files-found: error
+
+  publish-pypi:
+    needs: [verify-tag, build-wheels]
+    runs-on: ubuntu-24.04
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wheel-*
+          merge-multiple: true
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
+          skip-existing: true
+
+  publish-npm:
+    needs: verify-tag
+    runs-on: ubuntu-24.04
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify-tag.outputs.sha }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          version: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+      - name: Skip if version already exists on npm
+        id: check
+        env:
+          VERSION: ${{ needs.verify-tag.outputs.version }}
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/ketum/${VERSION}")
+          if [ "$code" = "200" ]; then
+            echo "ketum@${VERSION} already published, skipping"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.skip != 'true'
+        run: node scripts/build-npm.mjs
+      - if: steps.check.outputs.skip != 'true'
+        working-directory: packages/npm
+        run: |
+          if [ -n "${NODE_AUTH_TOKEN:-}" ]; then
+            npm publish --access public
+          else
+            npm publish --provenance --access public
+          fi

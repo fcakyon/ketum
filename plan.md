@@ -9,7 +9,7 @@ Local-first cross-platform anonymizer for text, documents, code, and images.
 - `crates/ketum-server`: Lightweight `axum` and `tokio` HTTP server matching Alim's v3 sidecar contract (`/health` and `/redact`), supporting single and batch redaction, profiles `default`, `v2`, and `caption_v1`, 1 MiB body limit, serialized single-worker inference, concurrent `/health`, fail-closed `503` responses with zero echoed input, and zero request body logging. Includes `--rules-only` and `--stub` modes for deterministic contract testing.
 - `crates/ketum-wasm`: Thin `wasm-bindgen` wrapper exposing `redact_rules_only` and `redact_batch_rules_only` over `ketum-core`. Verified with `cargo check -p ketum-wasm --target wasm32-unknown-unknown`.
 - `bindings/python`: Standalone PyO3 and `maturin` wheel scaffold excluded from default workspace members so `cargo test --workspace` succeeds without Python development headers.
-- `fixtures/parity_cases.json`: Golden synthetic parity fixture ported from Alim's `services/pii/test_redact.py`, verified in `ketum-core` integration tests alongside 32 KB chunking stress tests.
+- `crates/ketum-core/tests/fixtures/parity_cases.json`: Golden synthetic parity fixture ported from Alim's `services/pii/test_redact.py`, verified in `ketum-core` integration tests alongside 32 KB chunking stress tests.
 - `Dockerfile`: Multi-stage Rust build producing a minimal non-root (`65532:65532`) runtime image exposing port `8092` with zero Python or PyTorch in the runtime stage.
 
 ## Phase 2: Package Distribution and Alim Migration

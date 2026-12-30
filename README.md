@@ -150,7 +150,8 @@ Everything builds from source today. Package releases are on the [roadmap](plan.
 | `crates/ketum-wasm` | Rules-only single and batch redaction for browsers and JS runtimes |
 | `bindings/python` | PyO3 and `maturin` wheel scaffold with rules-only and ONNX redactors |
 | `examples` | Zero-dependency Node CLI pipe for coding agents and Claude, OpenAI and Gemini helpers |
-| `fixtures/parity_cases.json` | Synthetic cases that keep the Rust rules aligned with the original Python filter |
+| `packages/npm` | Dual Node and browser WASM package built via `scripts/build-npm.mjs` |
+| `crates/ketum-core/tests/fixtures/parity_cases.json` | Synthetic cases that keep the Rust rules aligned with the original Python filter |
 
 <details>
 <summary>Run the checks</summary>
@@ -220,6 +221,14 @@ Flags override valid environment settings, and `KETUM_*` names win over their `P
 `--stub` adds the synthetic marker `ACCT998877` to the real rules for contract tests. `--healthcheck` probes a running server and exits.
 
 </details>
+
+## Releases and packages
+
+Tagged `v*` releases run [`.github/workflows/release.yml`](.github/workflows/release.yml):
+
+- **Prebuilt binaries:** `ketum-server-<tag>-<target>.tar.gz` and `SHA256SUMS.txt` on GitHub Releases for `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, and `aarch64-apple-darwin` (Linux binaries require glibc 2.38 or newer, such as Debian Trixie or Ubuntu 24.04)
+- **Container image:** multi-arch `ghcr.io/fcakyon/ketum-server:<tag>` built from the verified Linux binaries on `debian:trixie-slim` (minor and `latest` tags advance only on newer releases)
+- **Crates, PyPI, and npm:** `ketum-core`, `ketum-ort`, and `ketum-server` on crates.io, `ketum` wheels on PyPI, and the `ketum` WASM package on npm via Trusted Publishing (first-time npm and crates.io bootstrap uses `NPM_TOKEN` and `CARGO_REGISTRY_TOKEN` once before OIDC Trusted Publishing can attach to the package)
 
 ## Roadmap
 

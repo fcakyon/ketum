@@ -69,7 +69,7 @@ struct DetectorSingleCase {
 }
 
 fn load_fixture() -> ParityFixture {
-    let raw = include_str!("../../../fixtures/parity_cases.json");
+    let raw = include_str!("fixtures/parity_cases.json");
     serde_json::from_str(raw).expect("parity_cases.json must deserialize")
 }
 

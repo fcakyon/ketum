@@ -16,7 +16,7 @@
 
 ## Parity and Verification
 
-- Keep `fixtures/parity_cases.json` aligned with deterministic rules, precision guards, batch isolation, counter continuation, and chunking rules.
+- Keep `crates/ketum-core/tests/fixtures/parity_cases.json` aligned with deterministic rules, precision guards, batch isolation, counter continuation, and chunking rules.
 - Run these checks before finishing any change:
   - `export PATH="$HOME/.cargo/bin:$PATH"`
   - `cargo fmt --check`
