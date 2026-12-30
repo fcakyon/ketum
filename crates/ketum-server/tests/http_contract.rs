@@ -6,9 +6,9 @@ use std::time::Duration;
 
 use ketum_core::{
     EntityDetector, MAX_BATCH_ITEMS, MAX_COUNTER_SEED, MAX_TEXT_CHARS, RawEntitySpan,
-    RedactionError, StubMarkerDetector,
+    RedactionError, RulesOnlyDetector, StubMarkerDetector, restore,
 };
-use ketum_server::{AppState, MAX_BODY_BYTES, PROTOCOL_VERSION, build_router};
+use ketum_server::{AppState, MAX_BODY_BYTES, PROTOCOL_VERSION, RedactHttpResponse, build_router};
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -249,6 +249,66 @@ async fn single_batch_profiles_and_counter_continuation() {
 }
 
 #[tokio::test]
+async fn mappings_are_opt_in_and_restore_single_and_batch_texts() {
+    let server = TestServer::start(Arc::new(RulesOnlyDetector)).await;
+    let first = "IBAN DE89 3704 0044 0532 0130 00";
+    let second = "api_key=sk-live-9f8a2c4e1b7d";
+
+    for request in [
+        json!({ "text": first }),
+        json!({ "text": first, "include_mappings": false }),
+        json!({ "texts": ["Sprint 6"], "include_mappings": true }),
+    ] {
+        let (status, body) = post_redact(server.addr, &request).await;
+        assert_eq!(status, 200);
+        assert!(body.get("mappings").is_none());
+        assert!(
+            serde_json::from_value::<RedactHttpResponse>(body)
+                .unwrap()
+                .mappings
+                .is_empty()
+        );
+    }
+
+    let (status, body) = post_redact(
+        server.addr,
+        &json!({ "text": first, "include_mappings": true }),
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert_eq!(body["text"], "IBAN [ACCOUNT_1]");
+    assert_eq!(
+        body["mappings"],
+        json!({ "[ACCOUNT_1]": "DE89 3704 0044 0532 0130 00" })
+    );
+    let result: RedactHttpResponse = serde_json::from_value(body).unwrap();
+    assert_eq!(
+        restore(result.text.as_deref().unwrap(), &result.mappings),
+        first
+    );
+
+    let (status, body) = post_redact(
+        server.addr,
+        &json!({ "texts": [first, second, first], "include_mappings": true }),
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert_eq!(
+        body["texts"],
+        json!(["IBAN [ACCOUNT_1]", "api_key=[SECRET_1]", "IBAN [ACCOUNT_1]"])
+    );
+    assert_eq!(body["mappings"]["[SECRET_1]"], "sk-live-9f8a2c4e1b7d");
+    let result: RedactHttpResponse = serde_json::from_value(body).unwrap();
+    let restored: Vec<_> = result
+        .texts
+        .unwrap()
+        .iter()
+        .map(|text| restore(text, &result.mappings))
+        .collect();
+    assert_eq!(restored, [first, second, first]);
+}
+
+#[tokio::test]
 async fn health_stays_concurrent_while_redact_serializes_worker() {
     let (detector, gate) = BlockingDetector::new();
     let server = TestServer::start(Arc::new(detector)).await;
@@ -323,6 +383,9 @@ async fn validation_errors_oversized_and_failures_never_echo_input() {
         json!({ "texts": too_many_items }),
         json!({ "texts": [oversized_text, "y"] }),
         json!({ "text": "secret-val", "profile": "unknown" }),
+        json!({ "text": "secret-val", "include_mappings": "true" }),
+        json!({ "text": "secret-val", "include_mappings": null }),
+        json!({ "text": "secret-val", "include_mappings": 1 }),
         json!({ "text": "secret-val", "counters": { "SECRET": true } }),
         json!({ "text": "secret-val", "counters": { "SECRET": -1 } }),
         json!({ "text": "secret-val", "counters": { "SECRET": MAX_COUNTER_SEED + 1 } }),

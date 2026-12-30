@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::hash_map::Entry;
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -37,13 +38,15 @@ pub enum RedactionError {
     DetectorFailure(String),
 }
 
-/// Optional literal identities and cross-call placeholder counter seeds.
+/// Optional literal identities, counter seeds, and raw placeholder mappings.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct RedactOptions {
     #[serde(default)]
     pub identities: Option<Vec<String>>,
     #[serde(default)]
     pub counters: Option<BTreeMap<String, usize>>,
+    #[serde(default)]
+    pub include_mappings: bool,
 }
 
 /// Single-text redaction output.
@@ -55,6 +58,8 @@ pub struct RedactResult {
     pub redacted_spans: usize,
     pub placeholder_counts: BTreeMap<String, usize>,
     pub counters: BTreeMap<String, usize>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub mappings: BTreeMap<String, String>,
 }
 
 /// Multi-text batch redaction output with shared placeholders and counters.
@@ -66,6 +71,8 @@ pub struct BatchRedactResult {
     pub redacted_spans: usize,
     pub placeholder_counts: BTreeMap<String, usize>,
     pub counters: BTreeMap<String, usize>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub mappings: BTreeMap<String, String>,
 }
 
 /// Pluggable NER/PII detector invoked on bounded overlapping chunks.
@@ -239,13 +246,33 @@ struct ChunkRef {
     padded_char_len: usize,
 }
 
+fn collect_reserved_tokens(texts: &[String]) -> HashSet<&str> {
+    let mut reserved = HashSet::new();
+    for text in texts {
+        for segment in text.split_inclusive(']') {
+            if segment.ends_with(']')
+                && let Some(start) = segment.rfind('[')
+            {
+                reserved.insert(&segment[start..]);
+            }
+        }
+    }
+    reserved
+}
+
+struct PlaceholderState<'a> {
+    counters: BTreeMap<String, usize>,
+    value_to_placeholder: HashMap<(&'static str, String), String>,
+    counts: BTreeMap<String, usize>,
+    mappings: Option<BTreeMap<String, String>>,
+    reserved_tokens: HashSet<&'a str>,
+}
+
 fn apply_typed_placeholders(
     text: &str,
     char_index: &CharIndex,
     merged: &[CategorizedSpan],
-    category_counters: &mut BTreeMap<String, usize>,
-    value_to_placeholder: &mut HashMap<(&'static str, String), String>,
-    placeholder_counts: &mut BTreeMap<String, usize>,
+    state: &mut PlaceholderState<'_>,
 ) -> Result<String, RedactionError> {
     let mut out = String::with_capacity(text.len());
     let mut cursor = 0usize;
@@ -253,28 +280,31 @@ fn apply_typed_placeholders(
     for span in merged {
         let raw_val = char_index.slice_chars(text, span.left, span.right);
         let norm_key = (span.category, normalize_span_value(span.category, raw_val));
-        let placeholder = match value_to_placeholder.get(&norm_key) {
-            Some(existing) => existing.clone(),
-            None => {
-                let entry = category_counters
-                    .entry(span.category.to_owned())
-                    .or_insert(0);
-                *entry = entry
-                    .checked_add(1)
-                    .ok_or_else(|| RedactionError::InvalidInput("Invalid counters".to_owned()))?;
-                let created = format!("[{}_{}]", span.category, *entry);
-                value_to_placeholder.insert(norm_key, created.clone());
-                created
+        let placeholder = match state.value_to_placeholder.entry(norm_key) {
+            Entry::Occupied(entry) => entry.into_mut().as_str(),
+            Entry::Vacant(vacant) => {
+                let entry = state.counters.entry(span.category.to_owned()).or_insert(0);
+                let created = loop {
+                    *entry = entry.checked_add(1).ok_or_else(|| {
+                        RedactionError::InvalidInput("Invalid counters".to_owned())
+                    })?;
+                    let candidate = format!("[{}_{}]", span.category, *entry);
+                    if !state.reserved_tokens.contains(candidate.as_str()) {
+                        break candidate;
+                    }
+                };
+                if let Some(map) = state.mappings.as_mut() {
+                    map.insert(created.clone(), raw_val.to_owned());
+                }
+                vacant.insert(created).as_str()
             }
         };
-        let count_entry = placeholder_counts
-            .entry(span.category.to_owned())
-            .or_insert(0);
+        let count_entry = state.counts.entry(span.category.to_owned()).or_insert(0);
         *count_entry = count_entry
             .checked_add(1)
             .ok_or_else(|| RedactionError::InvalidInput("Invalid counters".to_owned()))?;
         out.push_str(char_index.slice_chars(text, cursor, span.left));
-        out.push_str(&placeholder);
+        out.push_str(placeholder);
         cursor = span.right;
     }
     out.push_str(char_index.slice_chars(text, cursor, char_index.char_len()));
@@ -375,9 +405,17 @@ pub fn redact_items_with_stats(
         }
     }
 
-    let mut running_counters = options.counters.clone().unwrap_or_default();
-    let mut value_to_placeholder: HashMap<(&'static str, String), String> = HashMap::new();
-    let mut total_counts: BTreeMap<String, usize> = BTreeMap::new();
+    let mut state = PlaceholderState {
+        counters: options.counters.clone().unwrap_or_default(),
+        value_to_placeholder: HashMap::new(),
+        counts: BTreeMap::new(),
+        mappings: options.include_mappings.then(BTreeMap::new),
+        reserved_tokens: if options.include_mappings {
+            collect_reserved_tokens(texts)
+        } else {
+            HashSet::new()
+        },
+    };
     let mut out_texts = Vec::with_capacity(texts.len());
 
     for (text, item) in texts.iter().zip(items) {
@@ -386,21 +424,20 @@ pub fn redact_items_with_stats(
             text,
             &item.char_index,
             &merged,
-            &mut running_counters,
-            &mut value_to_placeholder,
-            &mut total_counts,
+            &mut state,
         )?);
     }
 
-    let redacted_spans = total_counts.values().sum();
+    let redacted_spans = state.counts.values().sum();
     Ok((
         BatchRedactResult {
             texts: out_texts,
             model: detector.model_id().to_owned(),
             revision: detector.model_revision().to_owned(),
             redacted_spans,
-            placeholder_counts: total_counts,
-            counters: running_counters,
+            placeholder_counts: state.counts,
+            counters: state.counters,
+            mappings: state.mappings.unwrap_or_default(),
         },
         chunk_count,
     ))
@@ -422,6 +459,7 @@ pub fn redact(
         redacted_spans: batch.redacted_spans,
         placeholder_counts: batch.placeholder_counts,
         counters: batch.counters,
+        mappings: batch.mappings,
     })
 }
 
@@ -434,4 +472,24 @@ pub fn redact_batch(
     validate_batch_input(texts, options)?;
     let (batch, _) = redact_items_with_stats(texts, detector, options)?;
     Ok(batch)
+}
+
+/// Replace mapped bracketed tokens in the input once, preserving inserted values verbatim.
+pub fn restore(text: &str, mappings: &BTreeMap<String, String>) -> String {
+    if mappings.is_empty() {
+        return text.to_owned();
+    }
+    let mut out = String::with_capacity(text.len());
+    for segment in text.split_inclusive(']') {
+        if segment.ends_with(']')
+            && let Some(start) = segment.rfind('[')
+            && let Some(raw) = mappings.get(&segment[start..])
+        {
+            out.push_str(&segment[..start]);
+            out.push_str(raw);
+            continue;
+        }
+        out.push_str(segment);
+    }
+    out
 }

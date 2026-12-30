@@ -7,8 +7,8 @@ pub use chunking::{TextChunk, WhitespaceTokenSplitter, WordToken, build_chunks};
 pub use pipeline::{
     BatchRedactResult, DEFAULT_THRESHOLD, EntityDetector, MAX_COUNTER_SEED, MAX_COUNTERS,
     MAX_IDENTITIES, RawEntitySpan, RedactOptions, RedactResult, RedactionError, RulesOnlyDetector,
-    StubMarkerDetector, redact, redact_batch, redact_items_with_stats, validate_batch_input,
-    validate_input,
+    StubMarkerDetector, redact, redact_batch, redact_items_with_stats, restore,
+    validate_batch_input, validate_input,
 };
 pub use rules::{
     CHUNK_OVERLAP_CHARS, CategorizedSpan, INFERENCE_BATCH_SIZE, LABELS, MAX_BATCH_ITEMS,

@@ -89,6 +89,7 @@ impl InferenceWorker {
                             redacted_spans: r.redacted_spans,
                             placeholder_counts: r.placeholder_counts,
                             counters: r.counters,
+                            mappings: r.mappings,
                             protocol_version: PROTOCOL_VERSION,
                             profile: job.profile,
                         }
@@ -166,6 +167,8 @@ pub struct RedactHttpResponse {
     pub redacted_spans: usize,
     pub placeholder_counts: BTreeMap<String, usize>,
     pub counters: BTreeMap<String, usize>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub mappings: BTreeMap<String, String>,
     pub protocol_version: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub profile: Option<String>,
@@ -176,15 +179,6 @@ struct ParsedRequest {
     single: bool,
     options: RedactOptions,
     profile: Option<String>,
-}
-
-fn parse_optional_field<T: serde::de::DeserializeOwned>(
-    value: Option<Value>,
-) -> Result<Option<T>, ()> {
-    match value {
-        None | Some(Value::Null) => Ok(None),
-        Some(v) => serde_json::from_value(v).map(Some).map_err(|_| ()),
-    }
 }
 
 fn parse_profile(value: Option<Value>) -> Result<Option<String>, ()> {
@@ -205,11 +199,8 @@ fn parse_redact_request(bytes: &[u8]) -> Result<ParsedRequest, ()> {
     if text_val.is_some() == texts_val.is_some() {
         return Err(());
     }
-    let options = RedactOptions {
-        identities: parse_optional_field(obj.remove("identities"))?,
-        counters: parse_optional_field(obj.remove("counters"))?,
-    };
     let profile = parse_profile(obj.remove("profile"))?;
+    let options: RedactOptions = serde_json::from_value(Value::Object(obj)).map_err(|_| ())?;
 
     if let Some(raw_texts) = texts_val {
         let Value::Array(arr) = raw_texts else {

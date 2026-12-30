@@ -3,8 +3,8 @@ use std::sync::Mutex;
 
 use ketum_core::{
     CharIndex, EntityDetector, LABELS, MAX_CHUNK_CHARS, MAX_CHUNK_TOKENS, MAX_COUNTER_SEED,
-    RawEntitySpan, RedactOptions, RedactionError, StubMarkerDetector, WhitespaceTokenSplitter,
-    WordToken, redact, redact_batch,
+    RawEntitySpan, RedactOptions, RedactionError, RulesOnlyDetector, StubMarkerDetector,
+    WhitespaceTokenSplitter, WordToken, redact, redact_batch, restore,
 };
 use serde::Deserialize;
 
@@ -364,6 +364,7 @@ fn parity_stub_model_cases() {
         let opts = RedactOptions {
             identities: case.identities.clone(),
             counters: case.counters.clone(),
+            ..RedactOptions::default()
         };
         let res = redact(&case.input, &stub, &opts).unwrap();
         assert_eq!(res.text, case.expected_text, "case {}", case.name);
@@ -391,8 +392,8 @@ fn parity_counter_continuation_cases() {
     let stub = StubMarkerDetector::default();
     for case in &fixture.counter_continuation_cases {
         let opts = RedactOptions {
-            identities: None,
             counters: case.counters.clone(),
+            ..RedactOptions::default()
         };
         let res = redact(&case.input, &stub, &opts).unwrap();
         assert_eq!(res.text, case.expected_text, "case {}", case.name);
@@ -570,8 +571,8 @@ fn counter_seed_bounds_prevent_overflow() {
         "api_key=sk-1234567890abcdef",
         &stub,
         &RedactOptions {
-            identities: None,
             counters: Some(max_ok),
+            ..RedactOptions::default()
         },
     )
     .unwrap();
@@ -587,8 +588,8 @@ fn counter_seed_bounds_prevent_overflow() {
             "api_key=sk-1234567890abcdef",
             &stub,
             &RedactOptions {
-                identities: None,
                 counters: Some(counters),
+                ..RedactOptions::default()
             },
         )
         .unwrap_err();
@@ -597,6 +598,104 @@ fn counter_seed_bounds_prevent_overflow() {
             "bad seed {bad_seed} should fail validation"
         );
     }
+}
+
+#[test]
+fn placeholder_mappings_are_omitted_by_default() {
+    let opts: RedactOptions = serde_json::from_str("{}").unwrap();
+    assert!(!opts.include_mappings);
+    let text = "api_key=sk-live-9f8a2c4e1b7d";
+    let result = redact(text, &RulesOnlyDetector, &opts).unwrap();
+    let batch = redact_batch(&[text.to_owned()], &RulesOnlyDetector, &opts).unwrap();
+    assert_eq!(result.text, "api_key=[SECRET_1]");
+    assert_eq!(batch.texts, [result.text.as_str()]);
+    assert!(result.mappings.is_empty());
+    assert!(batch.mappings.is_empty());
+    assert!(
+        serde_json::to_value(result)
+            .unwrap()
+            .get("mappings")
+            .is_none()
+    );
+    assert!(
+        serde_json::to_value(batch)
+            .unwrap()
+            .get("mappings")
+            .is_none()
+    );
+}
+
+#[test]
+fn placeholder_mappings_restore_original_text_and_ai_reply() {
+    let primary = "DE89 3704 0044 0532 0130 00";
+    let backup = "GB29 NWBK 6016 1331 9268 19";
+    let live_key = "sk-live-9f8a2c4e1b7d";
+    let test_key = "sk-test-4c7e1a2b9f0d";
+    let text = format!("{primary}\n{backup}\n{primary}\napi_key={live_key}\napi_key={test_key}");
+    let opts = RedactOptions {
+        include_mappings: true,
+        ..RedactOptions::default()
+    };
+    let result = redact(&text, &RulesOnlyDetector, &opts).unwrap();
+    assert_eq!(
+        result.text,
+        "[ACCOUNT_1]\n[ACCOUNT_2]\n[ACCOUNT_1]\napi_key=[SECRET_1]\napi_key=[SECRET_2]"
+    );
+    assert_eq!(
+        result.mappings,
+        BTreeMap::from([
+            ("[ACCOUNT_1]".to_owned(), primary.to_owned()),
+            ("[ACCOUNT_2]".to_owned(), backup.to_owned()),
+            ("[SECRET_1]".to_owned(), live_key.to_owned()),
+            ("[SECRET_2]".to_owned(), test_key.to_owned()),
+        ])
+    );
+    assert_eq!(restore(&result.text, &result.mappings), text);
+    assert_eq!(
+        restore(
+            "Verify [ACCOUNT_1] and [ACCOUNT_2]. Rotate [SECRET_1] and [SECRET_2].",
+            &result.mappings,
+        ),
+        format!("Verify {primary} and {backup}. Rotate {live_key} and {test_key}.")
+    );
+
+    let batch = redact_batch(
+        &[primary.to_owned(), "DE89370400440532013000".to_owned()],
+        &RulesOnlyDetector,
+        &opts,
+    )
+    .unwrap();
+    assert_eq!(batch.texts, ["[ACCOUNT_1]", "[ACCOUNT_1]"]);
+    assert_eq!(
+        batch.mappings,
+        BTreeMap::from([("[ACCOUNT_1]".to_owned(), primary.to_owned())])
+    );
+}
+
+#[test]
+fn restore_never_expands_tokens_inside_inserted_values() {
+    let text = "Référence[SECRET_1] and api_key=sk-live-9f8a2c4e1b7d";
+    let opts = RedactOptions {
+        identities: Some(vec!["Référence[SECRET_1]".to_owned()]),
+        include_mappings: true,
+        ..RedactOptions::default()
+    };
+    let result = redact(text, &RulesOnlyDetector, &opts).unwrap();
+    assert_eq!(result.text, "[REDACTED_1] and api_key=[SECRET_2]");
+    assert_eq!(restore(&result.text, &result.mappings), text);
+    assert_eq!(
+        restore("«[UNKNOWN]» [[REDACTED_1]] [unfinished", &result.mappings),
+        "«[UNKNOWN]» [Référence[SECRET_1]] [unfinished"
+    );
+
+    let manual = BTreeMap::from([
+        ("[REDACTED_1]".to_owned(), "Référence[SECRET_1]".to_owned()),
+        ("[SECRET_1]".to_owned(), "sk-live-9f8a2c4e1b7d".to_owned()),
+    ]);
+    assert_eq!(
+        restore("[REDACTED_1] and [SECRET_1]", &manual),
+        "Référence[SECRET_1] and sk-live-9f8a2c4e1b7d"
+    );
 }
 
 fn take_chars(s: &str, max_chars: usize) -> String {
@@ -704,4 +803,38 @@ fn gliner_chunking_bounds_subwords_and_maps_collapsed_offsets() {
     let single_detector = GlinerStyleDetector::new(2);
     redact("hello\n", &single_detector, &RedactOptions::default()).unwrap();
     assert_eq!(single_detector.stats.lock().unwrap().chunk_count, 1);
+}
+
+#[test]
+fn opt_in_mappings_avoid_literal_placeholder_collisions() {
+    let input = "Old [CARD_1] and new cvv=123.";
+    let disabled = redact(input, &RulesOnlyDetector, &RedactOptions::default()).unwrap();
+    assert_eq!(disabled.text, "Old [CARD_1] and new cvv=[CARD_1].");
+
+    let opts = RedactOptions {
+        include_mappings: true,
+        ..RedactOptions::default()
+    };
+    let single = redact(input, &RulesOnlyDetector, &opts).unwrap();
+    assert_eq!(single.text, "Old [CARD_1] and new cvv=[CARD_2].");
+    assert!(!single.mappings.contains_key("[CARD_1]"));
+    assert_eq!(single.mappings["[CARD_2]"], "123");
+    assert_eq!(restore(&single.text, &single.mappings), input);
+
+    let batch_inputs = vec!["cvv=123".to_owned(), "keep literal [CARD_1]".to_owned()];
+    let batch = redact_batch(&batch_inputs, &RulesOnlyDetector, &opts).unwrap();
+    assert_eq!(batch.texts, vec!["cvv=[CARD_2]", "keep literal [CARD_1]"]);
+    assert_eq!(restore(&batch.texts[0], &batch.mappings), batch_inputs[0]);
+    assert_eq!(restore(&batch.texts[1], &batch.mappings), batch_inputs[1]);
+}
+
+#[test]
+fn restore_handles_empty_maps_and_nested_or_unclosed_brackets() {
+    let empty = BTreeMap::new();
+    assert_eq!(restore("Keep [CARD_1]", &empty), "Keep [CARD_1]");
+
+    let mappings = BTreeMap::from([("[CARD_1]".to_owned(), "4242".to_owned())]);
+    assert_eq!(restore("[[CARD_1]]", &mappings), "[4242]");
+    assert_eq!(restore("[open [CARD_1]", &mappings), "[open 4242");
+    assert_eq!(restore("unclosed [CARD_1", &mappings), "unclosed [CARD_1");
 }

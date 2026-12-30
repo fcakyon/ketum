@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use ketum_core::{
     BatchRedactResult, RedactOptions, RedactResult, RulesOnlyDetector, redact, redact_batch,
 };
@@ -60,10 +62,41 @@ pub fn redact_batch_rules_only(texts: JsValue, options: JsValue) -> Result<JsVal
     to_js_value(&result)
 }
 
+fn is_valid_mappings_container(value: &JsValue) -> bool {
+    if !value.is_object()
+        || value.is_null()
+        || value.is_function()
+        || js_sys::Array::is_array(value)
+    {
+        return false;
+    }
+    if value.is_instance_of::<js_sys::Map>() {
+        return true;
+    }
+    match js_sys::Reflect::get_prototype_of(value) {
+        Ok(proto) => {
+            proto.is_null()
+                || js_sys::Reflect::get_prototype_of(&js_sys::Object::new())
+                    .map(|obj_proto| proto == obj_proto)
+                    .unwrap_or(false)
+        }
+        Err(_) => false,
+    }
+}
+
+/// Restore placeholder values in one pass.
+#[wasm_bindgen]
+pub fn restore(text: &str, mappings: JsValue) -> Result<String, JsValue> {
+    if !is_valid_mappings_container(&mappings) {
+        return Err(JsValue::from_str("Invalid mappings"));
+    }
+    let mappings: BTreeMap<String, String> = serde_wasm_bindgen::from_value(mappings)
+        .map_err(|_| JsValue::from_str("Invalid mappings"))?;
+    Ok(ketum_core::restore(text, &mappings))
+}
+
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
-
     use ketum_core::MAX_COUNTER_SEED;
 
     use super::*;
@@ -93,12 +126,25 @@ mod tests {
     }
 
     #[test]
+    fn wasm_inner_redaction_mapping_restores_raw_value() {
+        let text = "api_key=sk-1234567890abcdef";
+        let opts = RedactOptions {
+            include_mappings: true,
+            ..RedactOptions::default()
+        };
+        let result = redact_rules_only_inner(text, &opts).unwrap();
+        assert_eq!(result.text, "api_key=[SECRET_1]");
+        assert_eq!(result.mappings["[SECRET_1]"], "sk-1234567890abcdef");
+        assert_eq!(ketum_core::restore(&result.text, &result.mappings), text);
+    }
+
+    #[test]
     fn wasm_inner_errors_never_echo_caller_values() {
         let mut counters = BTreeMap::new();
         counters.insert("secret-key-value".to_owned(), MAX_COUNTER_SEED + 1);
         let opts = RedactOptions {
-            identities: None,
             counters: Some(counters),
+            ..RedactOptions::default()
         };
         let err = redact_rules_only_inner("sensitive-body-value", &opts).unwrap_err();
         assert_eq!(err, "Invalid counters");

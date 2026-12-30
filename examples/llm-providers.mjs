@@ -33,9 +33,22 @@ async function postJson(url, headers, body, failureLabel) {
   }
 }
 
+function parseStringMappings(value) {
+  if (!value || typeof value !== "object") return null
+  const prototype = Object.getPrototypeOf(value)
+  if (prototype !== Object.prototype && prototype !== null) return null
+  const map = new Map()
+  for (const [key, item] of Object.entries(value)) {
+    if (typeof item !== "string") return null
+    map.set(key, item)
+  }
+  return map
+}
+
 /**
  * Redact one string or an array of strings through a local ketum-server.
  * Repeated values reuse the same placeholder inside one request or batch.
+ * Set includeMappings to get the raw values for local restoration.
  */
 export async function redactWithKetum(input, options = {}) {
   const {
@@ -43,7 +56,12 @@ export async function redactWithKetum(input, options = {}) {
     identities,
     counters,
     profile,
+    includeMappings = false,
   } = options
+
+  if (typeof includeMappings !== "boolean") {
+    throw new Error("ketum includeMappings must be a boolean")
+  }
 
   const isBatch = Array.isArray(input)
   if (isBatch) {
@@ -58,6 +76,7 @@ export async function redactWithKetum(input, options = {}) {
   if (identities?.length) payload.identities = identities
   if (counters) payload.counters = counters
   if (profile) payload.profile = profile
+  if (includeMappings) payload.include_mappings = true
 
   const endpoint = `${ketumUrl.replace(/\/+$/, "")}/redact`
   const result = await postJson(endpoint, {}, payload, "ketum redaction")
@@ -76,7 +95,19 @@ export async function redactWithKetum(input, options = {}) {
   } else if (typeof result.text !== "string") {
     throw new Error("ketum returned an unexpected single payload")
   }
+  if (Object.hasOwn(result, "mappings") && !parseStringMappings(result.mappings)) {
+    throw new Error("ketum returned invalid mappings")
+  }
   return result
+}
+
+export function restoreWithMappings(text, mappings = {}) {
+  const map = typeof text === "string" ? parseStringMappings(mappings) : null
+  if (!map) {
+    throw new Error("Invalid restoration input")
+  }
+  if (map.size === 0) return text
+  return text.replace(/\[[^[\]]*\]/g, (token) => map.get(token) ?? token)
 }
 
 function buildClaudeRequest(redactedPrompt, model) {
@@ -125,7 +156,10 @@ export async function askClaude(prompt, options = {}) {
     options.apiKey || process.env.ANTHROPIC_API_KEY,
     "ANTHROPIC_API_KEY",
   )
-  const { text } = await redactWithKetum(prompt, options)
+  const { text } = await redactWithKetum(prompt, {
+    ...options,
+    includeMappings: false,
+  })
   const model = options.model || process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5"
   const { url, body } = buildClaudeRequest(text, model)
 
@@ -146,7 +180,10 @@ export async function askOpenAI(prompt, options = {}) {
     options.apiKey || process.env.OPENAI_API_KEY,
     "OPENAI_API_KEY",
   )
-  const { text } = await redactWithKetum(prompt, options)
+  const { text } = await redactWithKetum(prompt, {
+    ...options,
+    includeMappings: false,
+  })
   const model = options.model || process.env.OPENAI_MODEL || "gpt-5-mini"
   const { url, body } = buildOpenAIRequest(text, model)
 
@@ -166,7 +203,10 @@ export async function askGemini(prompt, options = {}) {
     options.apiKey || process.env.GEMINI_API_KEY,
     "GEMINI_API_KEY",
   )
-  const { text } = await redactWithKetum(prompt, options)
+  const { text } = await redactWithKetum(prompt, {
+    ...options,
+    includeMappings: false,
+  })
   const model = options.model || process.env.GEMINI_MODEL || "gemini-2.5-flash"
   const { url, body } = buildGeminiRequest(text, model)
 
@@ -182,14 +222,21 @@ export async function askGemini(prompt, options = {}) {
 
 async function runDryRunDemo() {
   const messages = [
-    "Ticket 402 from Alice Morgan: IBAN DE89 3704 0044 0532 0130 00 failed.",
-    "Retry with api_key=sk-demo-1234567890abcdef and keep Sprint 6 on track.",
-    "Confirm IBAN DE89 3704 0044 0532 0130 00 was removed before closing.",
+    "Alice Morgan · €4,200 · Sprint 6",
+    "Primary IBAN: DE89 3704 0044 0532 0130 00",
+    "Backup IBAN: GB29 NWBK 6016 1331 9268 19",
+    "Confirm IBAN: DE89 3704 0044 0532 0130 00",
+    "Live api_key=sk-live-9f8a2c4e1b7d",
+    "Test api_key=sk-test-4c7e1a2b9f0d",
   ]
-  const redacted = await redactWithKetum(messages)
+  const redacted = await redactWithKetum(messages, { includeMappings: true })
   const joined = redacted.texts.join("\n")
+  const simulatedReply = "Verify [ACCOUNT_1] and [ACCOUNT_2]. Rotate [SECRET_1] and [SECRET_2]."
 
   const preview = {
+    redacted_prompt: joined,
+    simulated_reply: simulatedReply,
+    restored_local_reply: restoreWithMappings(simulatedReply, redacted.mappings),
     redacted_spans: redacted.redacted_spans,
     placeholder_counts: redacted.placeholder_counts,
     counters: redacted.counters,

@@ -21,6 +21,9 @@ fn single_to_dict(py: Python<'_>, res: RedactResult) -> PyResult<Py<PyDict>> {
     dict.set_item("redacted_spans", res.redacted_spans)?;
     dict.set_item("placeholder_counts", res.placeholder_counts)?;
     dict.set_item("counters", res.counters)?;
+    if !res.mappings.is_empty() {
+        dict.set_item("mappings", res.mappings)?;
+    }
     Ok(dict.unbind())
 }
 
@@ -32,6 +35,9 @@ fn batch_to_dict(py: Python<'_>, res: BatchRedactResult) -> PyResult<Py<PyDict>>
     dict.set_item("redacted_spans", res.redacted_spans)?;
     dict.set_item("placeholder_counts", res.placeholder_counts)?;
     dict.set_item("counters", res.counters)?;
+    if !res.mappings.is_empty() {
+        dict.set_item("mappings", res.mappings)?;
+    }
     Ok(dict.unbind())
 }
 
@@ -48,10 +54,12 @@ fn run_single(
     text: &str,
     identities: Option<Vec<String>>,
     counters: Option<BTreeMap<String, usize>>,
+    include_mappings: bool,
 ) -> PyResult<Py<PyDict>> {
     let opts = RedactOptions {
         identities,
         counters,
+        include_mappings,
     };
     let res = py
         .detach(|| redact(text, detector, &opts))
@@ -65,10 +73,12 @@ fn run_batch(
     texts: Vec<String>,
     identities: Option<Vec<String>>,
     counters: Option<BTreeMap<String, usize>>,
+    include_mappings: bool,
 ) -> PyResult<Py<PyDict>> {
     let opts = RedactOptions {
         identities,
         counters,
+        include_mappings,
     };
     let res = py
         .detach(|| redact_batch(&texts, detector, &opts))
@@ -102,49 +112,96 @@ impl Redactor {
         })
     }
 
-    #[pyo3(signature = (text, identities=None, counters=None))]
+    #[pyo3(signature = (text, identities=None, counters=None, *, include_mappings=false))]
     fn redact(
         &self,
         py: Python<'_>,
         text: &str,
         identities: Option<Vec<String>>,
         counters: Option<BTreeMap<String, usize>>,
+        include_mappings: bool,
     ) -> PyResult<Py<PyDict>> {
-        run_single(py, self.detector.as_ref(), text, identities, counters)
+        run_single(
+            py,
+            self.detector.as_ref(),
+            text,
+            identities,
+            counters,
+            include_mappings,
+        )
     }
 
-    #[pyo3(signature = (texts, identities=None, counters=None))]
+    #[pyo3(signature = (texts, identities=None, counters=None, *, include_mappings=false))]
     fn redact_batch(
         &self,
         py: Python<'_>,
         texts: Vec<String>,
         identities: Option<Vec<String>>,
         counters: Option<BTreeMap<String, usize>>,
+        include_mappings: bool,
     ) -> PyResult<Py<PyDict>> {
-        run_batch(py, self.detector.as_ref(), texts, identities, counters)
+        run_batch(
+            py,
+            self.detector.as_ref(),
+            texts,
+            identities,
+            counters,
+            include_mappings,
+        )
     }
 }
 
 #[pyfunction]
-#[pyo3(signature = (text, identities=None, counters=None))]
+#[pyo3(signature = (text, identities=None, counters=None, *, include_mappings=false))]
 fn redact_rules_only(
     py: Python<'_>,
     text: &str,
     identities: Option<Vec<String>>,
     counters: Option<BTreeMap<String, usize>>,
+    include_mappings: bool,
 ) -> PyResult<Py<PyDict>> {
-    run_single(py, &RulesOnlyDetector, text, identities, counters)
+    run_single(
+        py,
+        &RulesOnlyDetector,
+        text,
+        identities,
+        counters,
+        include_mappings,
+    )
 }
 
 #[pyfunction]
-#[pyo3(signature = (texts, identities=None, counters=None))]
+#[pyo3(signature = (texts, identities=None, counters=None, *, include_mappings=false))]
 fn redact_batch_rules_only(
     py: Python<'_>,
     texts: Vec<String>,
     identities: Option<Vec<String>>,
     counters: Option<BTreeMap<String, usize>>,
+    include_mappings: bool,
 ) -> PyResult<Py<PyDict>> {
-    run_batch(py, &RulesOnlyDetector, texts, identities, counters)
+    run_batch(
+        py,
+        &RulesOnlyDetector,
+        texts,
+        identities,
+        counters,
+        include_mappings,
+    )
+}
+
+#[pyfunction]
+fn restore(
+    py: Python<'_>,
+    text: &Bound<'_, PyAny>,
+    mappings: &Bound<'_, PyAny>,
+) -> PyResult<String> {
+    let text: String = text
+        .extract()
+        .map_err(|_| PyValueError::new_err("Invalid restoration text"))?;
+    let mappings: BTreeMap<String, String> = mappings
+        .extract()
+        .map_err(|_| PyValueError::new_err("Invalid mappings"))?;
+    Ok(py.detach(|| ketum_core::restore(&text, &mappings)))
 }
 
 #[pymodule]
@@ -152,5 +209,6 @@ fn ketum(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Redactor>()?;
     m.add_function(wrap_pyfunction!(redact_rules_only, m)?)?;
     m.add_function(wrap_pyfunction!(redact_batch_rules_only, m)?)?;
+    m.add_function(wrap_pyfunction!(restore, m)?)?;
     Ok(())
 }

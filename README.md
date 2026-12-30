@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
-    <img src="docs/assets/logo-light.svg" width="72" height="72" alt="ketum logo">
-  </picture>
+  <img src="docs/assets/ketum.svg" width="76" height="76" alt="ketum logo">
 </p>
 
 <h1 align="center">ketum</h1>
@@ -12,8 +9,8 @@
 <p align="center">Turkish <code>ketum</code> (borrowed from Arabic <code>ketūm</code> and attested in Ottoman Turkish) means discreet or secret-keeping.</p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
-  <img src="docs/assets/hero-light.svg" width="1120" alt="A framed local redaction card where sensitive values wipe in place into typed placeholders. Alice Morgan, Sprint 6 and 45 ms stay untouched while the IBAN becomes [ACCOUNT_1], the API key becomes [SECRET_1] and the passport number becomes [GOV_ID_1].">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.webp">
+  <img src="docs/assets/hero-light.webp" width="860" alt="Animated demonstration showing ketum hiding two IBANs in a payment message locally into [ACCOUNT_1] and [ACCOUNT_2] with the repeated account sharing [ACCOUNT_1], sending only placeholders to Claude, ChatGPT or Gemini with zero real numbers seen, and restoring the original account numbers automatically on your device.">
 </picture>
 
 ## Quickstart
@@ -99,24 +96,27 @@ Never read the raw file if redaction fails.
 
 ### Web apps and backends (Claude, OpenAI and Gemini)
 
-Call `/redact` once in a shared helper before your outbound API call. In browsers, `ketum-wasm` can run the rules-only pass before text even reaches your backend.
+Call `/redact` once in a shared helper before your outbound API call. Pass `includeMappings: true` when you want to restore placeholders in the model's reply locally with single-pass `restoreWithMappings` (leaving `mappings` off by default for Alim compatibility). In browsers, `ketum-wasm` can run the rules-only pass and `restore()` before text reaches your backend.
 
 ```js
-import { redactWithKetum } from "./examples/llm-providers.mjs"
+import { redactWithKetum, restoreWithMappings } from "./examples/llm-providers.mjs"
 
-const { text } = await redactWithKetum(userPrompt)
+const { text, mappings = {} } = await redactWithKetum(userPrompt, { includeMappings: true })
 
 // Anthropic Claude
-await anthropic.messages.create({ model: "claude-sonnet-4-5", max_tokens: 512, messages: [{ role: "user", content: text }] })
+const reply = await anthropic.messages.create({ model: "claude-sonnet-4-5", max_tokens: 512, messages: [{ role: "user", content: text }] })
 
 // OpenAI
 await openai.responses.create({ model: "gpt-5-mini", input: text })
 
 // Google Gemini
 await ai.models.generateContent({ model: "gemini-2.5-flash", contents: text })
+
+// Map placeholders back to their original values locally
+const restored = restoreWithMappings(reply.content[0].text, mappings)
 ```
 
-Run [`examples/llm-providers.mjs`](examples/llm-providers.mjs) directly (`node examples/llm-providers.mjs --dry-run`) to preview a batch-redacted conversation formatted for all three APIs without needing provider keys.
+Run [`examples/llm-providers.mjs`](examples/llm-providers.mjs) directly (`node examples/llm-providers.mjs --dry-run`) to preview the full redact, AI API and local restore round-trip with repeated and multiple values of the same type without needing provider keys.
 
 ## Benchmarks
 
@@ -189,6 +189,7 @@ cargo check -p ketum-wasm --target wasm32-unknown-unknown
 | `identities` | Optional list of names or phrases to mask |
 | `counters` | Optional counters from an earlier response, so numbering continues |
 | `profile` | Optional `default`, `v2` or `caption_v1`, returned in the response |
+| `include_mappings` | Optional boolean (default `false`). When `true`, returns `mappings` mapping each placeholder to its first raw value for single-pass local restoration via `restore()`, omitted when `false` or when zero spans are redacted |
 
 Responses use typed placeholders: `[ACCOUNT_1]`, `[CARD_1]`, `[GOV_ID_1]`, `[TAX_REF_1]`, `[SECRET_1]`, `[FINANCIAL_NOTE_1]` and `[REDACTED_1]`. A `texts` request returns `texts` instead of `text`.
 

@@ -878,6 +878,7 @@ dependencies = [
 name = "ketum-wasm"
 version = "0.1.0"
 dependencies = [
+ "js-sys",
  "ketum-core",
  "serde",
  "serde-wasm-bindgen",
