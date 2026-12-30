@@ -8,7 +8,7 @@ Python bindings for `ketum`, a local-first engine that masks IDs, account number
 pip install ketum
 ```
 
-Linux wheels require glibc 2.39 or newer (for example Ubuntu 24.04 or Debian Trixie).
+Linux wheels require glibc 2.39 or newer (for example Ubuntu 24.04 or Debian Trixie), and macOS Apple Silicon wheels require macOS 13.4 or newer.
 
 ## Rules-only quickstart
 
