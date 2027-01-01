@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 use std::sync::OnceLock;
 
-use fancy_regex::Regex as FancyRegex;
+use fancy_regex::{Regex as FancyRegex, RegexBuilder};
 use regex::Regex;
 
 use crate::unicode::{
@@ -75,12 +75,12 @@ pub fn is_secret_label(label: &str) -> bool {
 /// Return merge precedence for overlapping spans (higher wins).
 pub fn category_priority(category: &str) -> u8 {
     match category {
-        "FINANCIAL_NOTE" => 6,
-        "SECRET" => 5,
-        "CARD" => 4,
-        "GOV_ID" => 3,
-        "TAX_REF" => 2,
-        "ACCOUNT" => 1,
+        "SECRET" => 6,
+        "CARD" => 5,
+        "GOV_ID" => 4,
+        "TAX_REF" => 3,
+        "ACCOUNT" => 2,
+        "FINANCIAL_NOTE" => 1,
         _ => 0,
     }
 }
@@ -287,7 +287,7 @@ fn financial_sentence_re() -> &'static FancyRegex {
             r"(?:annual|personal|net|gross)\s+income|income\s+(?:statement|tax)|",
             r"tax\s+return|w-2|form\s+1099|1099-(?:nec|misc|k|int|div)|",
             r"bank\s+statement|pay\s*stub|payslip|payroll|base\s+pay|",
-            r"compensation\s+package|total\s+compensation|employment\s+contract\s+rate|hourly\s+wage|annual\s+bonus|",
+            r"compensation\s+package|total\s+comp(?:ensation)?|take-home\s+pay|(?:i|he|she|they)\s+earns?|employment\s+contract\s+rate|hourly\s+wage|annual\s+bonus|",
             r"wire\s+transfer|direct\s+deposit|",
             r"maaş[\p{L}\p{N}_]*|",
             r"maas(?:[iuem]|lar[iı])?\s+(?:bordro[\p{L}\p{N}_]*|[oö]dem[\p{L}\p{N}_]*|tutar[\p{L}\p{N}_]*|zam[\p{L}\p{N}_]*|hesap[\p{L}\p{N}_]*|[0-9][0-9.,]*\s*(?:tl|try|lira|usd|eur|bin(?![\p{L}\p{N}_])|\$|€|₺))|",
@@ -302,6 +302,37 @@ fn financial_sentence_re() -> &'static FancyRegex {
             r")",
         ),
     )
+}
+
+/// Match every number in a pay or bank sentence, with a group set on the ones that stay readable: links, dates, years,
+/// versions, form numbers and counts under 100 without a currency, scale or pay period.
+fn financial_amount_re() -> &'static FancyRegex {
+    static RE: OnceLock<FancyRegex> = OnceLock::new();
+    const START: &str = r"(?:(?<![\p{L}\p{N}_#])|(?<![\d#])(?=\d{4}|\d{1,3}[.,٬'’]\d{3}(?!\d)))";
+    const CODE: &str = r"(?:usd|eur|gbp|chf|cad|aud|inr|rs|sek|nok|dkk|pln|(?-i:TRY)|tl|sar|aed|kr|zł|l[iİ]ra\p{L}*|d[oó]lar\p{L}*|dollars?|euros?|avro\p{L}*|sterl[iİ]n\p{L}*|pounds?|pesos?|francs?|ريالا?|درهم|دولار|يورو|جنيه|دينار)";
+    const SCALE: &str = r"(?:\s?(?:k|m|b[iİ]n\p{L}{0,4}|m[iİ]lyon\p{L}*|mil|mille|mill[oó]n(?:es)?|thousand|millions?|ألفا?|الف|آلاف|مليون|ملايين)(?![\p{L}\p{N}_])|\s?[km](?=(?:usd|eur|gbp|chf|tl)(?![\p{L}\p{N}_])))";
+    // Atomic, so a guard after the number can never cut it short and leave its tail readable.
+    const NUMBER: &str =
+        r"(?>\d{1,3}(?:[ \u{a0}\u{202f}]\d{3}(?!\d)){1,6}(?:[.,٫]\d+)?|\d+(?:[.,٬٫'’]\d+)*)";
+    const DATED: &str = r"https?://\S+|(?<![\p{L}\p{N}_])v\d[\d.]*|(?<!\d)(?:\d{4}-\d{2}-\d{2}|\d{1,2}(?:(?:\.\d{1,2})+\.|(?:/\d{1,2})+/)\d{1,4})(?!\d)";
+    const YEAR: &str = r"(?:19|20)\d{2}(?!\d|[.,٬٫'’]\d)";
+    const SMALL: &str = r"(?:1099|\d{1,2})(?!\d|[.,٬٫'’]\d|[ \u{a0}\u{202f}]\d{3}(?!\d))";
+    const RANGE: &str = r"(?:\s?[-–—/]\s?|\s(?:to|and|or|ila|ile|y|a|o|et|à|ou|إلى)\s|\sو\s?)";
+    const RATE: &str = r"(?:\s?/\s?|\s(?:(?:per|an?|al|por|par|l['’])\s?)?)(?:h|hr|hour|heure|hora|day|wk|week|mo|month|mois|mes|yr|year|an|año|annum|saat|gün|ay|yıl|hourly|weekly|monthly|yearly|annually)(?!\p{L})";
+    RE.get_or_init(|| {
+        let before = format!(r"(?:[$€£₺¥₹]|(?<![\p{{L}}\p{{N}}_]){CODE})[:\s]{{0,2}}");
+        let after = format!(
+            r"\s{{0,2}}(?:[$€£₺¥₹](?:{NUMBER}{SCALE}?)?|{CODE}(?![\p{{L}}\p{{N}}_])(?:\s(?!{YEAR}){NUMBER}(?!{SCALE}))?)"
+        );
+        let amount = format!("{NUMBER}{SCALE}?");
+        RegexBuilder::new(&format!(
+            "(?i)({DATED}|{START}{YEAR}(?=\\s(?:[$€£₺¥₹]\\d|{CODE}\\s?\\d)))|{before}{amount}(?:[-–—]{amount})?(?:{after})?|{START}(?:{NUMBER}(?:{SCALE}(?:{after})?|{after}|(?={RATE}))|(?!{YEAR}\\s){NUMBER}(?={RANGE}(?:{before})?{NUMBER}(?:{SCALE}|{after}))|({YEAR}|{SMALL})|{NUMBER})"
+        ))
+        // A long line must not stop the search halfway. Each match is bounded, so the work stays linear.
+        .backtrack_limit(usize::MAX)
+        .build()
+        .expect("static fancy regex pattern must compile")
+    })
 }
 
 /// Validate Luhn checksums on card-shaped ASCII digit sequences while rejecting epoch timestamps.
@@ -498,7 +529,7 @@ pub fn normalize_span_value(category: &str, raw: &str) -> String {
             let digits = normalize_digits_1to1(raw);
             span_norm_strip_re().replace_all(&digits, "").to_uppercase()
         }
-        "SECRET" => raw.trim().to_owned(),
+        "SECRET" | "FINANCIAL_NOTE" => raw.trim().to_owned(),
         _ => fold_for_search(raw)
             .split_whitespace()
             .collect::<Vec<_>>()
@@ -634,11 +665,23 @@ pub fn collect_rule_spans_with_index(
                 .is_match(&fold_for_search(seg))
                 .unwrap_or(false)
             {
-                spans.push(CategorizedSpan {
-                    left: seg_start,
-                    right: seg_end,
-                    category: "FINANCIAL_NOTE",
-                });
+                let base = d_idx.byte_offset(seg_start);
+                for caps in financial_amount_re()
+                    .captures_iter(d_idx.slice_chars(&ascii_digits, seg_start, seg_end))
+                    .flatten()
+                {
+                    if let (Some(m), None, None) = (caps.get(0), caps.get(1), caps.get(2)) {
+                        push_rule_span(
+                            &mut spans,
+                            TargetKind::Digits,
+                            d_idx,
+                            &folded,
+                            base + m.start(),
+                            base + m.end(),
+                            "FINANCIAL_NOTE",
+                        );
+                    }
+                }
             }
         }
     }
@@ -660,7 +703,7 @@ pub fn collect_rule_spans_with_index(
     spans
 }
 
-/// Collect deterministic financial, ID, credential, sentence, and literal identity spans.
+/// Collect deterministic pay amount, ID, credential, and literal identity spans.
 pub fn collect_rule_spans(text: &str, identities: Option<&[String]>) -> Vec<CategorizedSpan> {
     let raw_index = CharIndex::new(text);
     let folded_identities: Vec<String> = identities

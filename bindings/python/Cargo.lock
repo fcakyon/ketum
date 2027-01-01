@@ -711,7 +711,7 @@ dependencies = [
 
 [[package]]
 name = "ketum-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fancy-regex 0.22.0",
  "regex",
@@ -723,7 +723,7 @@ dependencies = [
 
 [[package]]
 name = "ketum-ort"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ketum-core",
  "ndarray",
@@ -737,7 +737,7 @@ dependencies = [
 
 [[package]]
 name = "ketum-python"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ketum-core",
  "ketum-ort",

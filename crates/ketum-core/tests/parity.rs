@@ -838,3 +838,179 @@ fn restore_handles_empty_maps_and_nested_or_unclosed_brackets() {
     assert_eq!(restore("[open [CARD_1]", &mappings), "[open 4242");
     assert_eq!(restore("unclosed [CARD_1", &mappings), "unclosed [CARD_1");
 }
+
+#[test]
+fn long_pay_lines_mask_every_amount() {
+    for filler in [
+        "123 ",
+        "12 12 ",
+        "1'",
+        "Dana 2026-11-20 09:00-17:30 room 12, ",
+    ] {
+        let input = format!(
+            "payroll {}x her salary is $180,000",
+            filler.repeat(120_000 / filler.len())
+        );
+        let result = redact(&input, &RulesOnlyDetector, &RedactOptions::default()).unwrap();
+        assert!(!result.text.contains("180"), "{filler}");
+    }
+}
+
+#[test]
+fn pay_sentences_mask_only_the_amount_and_restore_exactly() {
+    let options = RedactOptions {
+        include_mappings: true,
+        ..Default::default()
+    };
+    for (input, expected) in [
+        (
+            "Annual salary is $180,000. Ship on Tuesday.",
+            "Annual salary is [FINANCIAL_NOTE_1]. Ship on Tuesday.",
+        ),
+        (
+            "Raise her salary from 90k to 105k USD in 2026",
+            "Raise her salary from [FINANCIAL_NOTE_1] to [FINANCIAL_NOTE_2] in 2026",
+        ),
+        ("He earns 250k base", "He earns [FINANCIAL_NOTE_1] base"),
+        (
+            "Her total comp is 400k",
+            "Her total comp is [FINANCIAL_NOTE_1]",
+        ),
+        ("Maaşı 90.000 TL oldu", "Maaşı [FINANCIAL_NOTE_1] oldu"),
+        ("Maaş 90 bin TL", "Maaş [FINANCIAL_NOTE_1]"),
+        (
+            "Son salaire est de 45 000 €",
+            "Son salaire est de [FINANCIAL_NOTE_1]",
+        ),
+        ("الراتب ٩٠٠٠ ريال", "الراتب [FINANCIAL_NOTE_1]"),
+        (
+            "Salary $180,000/year, 90.000/ay or $45/hr",
+            "Salary [FINANCIAL_NOTE_1]/year, [FINANCIAL_NOTE_2]/ay or [FINANCIAL_NOTE_3]/hr",
+        ),
+        (
+            "Her salary is $180,000: signed",
+            "Her salary is [FINANCIAL_NOTE_1]: signed",
+        ),
+        (
+            "Salary range 120,000-150,000",
+            "Salary range [FINANCIAL_NOTE_1]-[FINANCIAL_NOTE_2]",
+        ),
+        (
+            "Salary 120-150k or 120000-150000 USD",
+            "Salary [FINANCIAL_NOTE_1]-[FINANCIAL_NOTE_2] or [FINANCIAL_NOTE_3]-[FINANCIAL_NOTE_4]",
+        ),
+        (
+            "Salary range $120,000 - $150,000",
+            "Salary range [FINANCIAL_NOTE_1] - [FINANCIAL_NOTE_2]",
+        ),
+        (
+            "Maaşı 90.000-100.000 TL arası",
+            "Maaşı [FINANCIAL_NOTE_1]-[FINANCIAL_NOTE_2] arası",
+        ),
+        ("Maaşı 90.000TL", "Maaşı [FINANCIAL_NOTE_1]"),
+        (
+            "Salary USD180,000 or 180000USD",
+            "Salary [FINANCIAL_NOTE_1] or [FINANCIAL_NOTE_2]",
+        ),
+        ("MAAŞI 90 BİN LİRA", "MAAŞI [FINANCIAL_NOTE_1]"),
+        (
+            "Maaşı 90 bine çıktı, 95 bin liraya da çıkar",
+            "Maaşı [FINANCIAL_NOTE_1] çıktı, [FINANCIAL_NOTE_2] da çıkar",
+        ),
+        (
+            "Salary 120 to 150k",
+            "Salary [FINANCIAL_NOTE_1] to [FINANCIAL_NOTE_2]",
+        ),
+        (
+            "Maaşı 3 milyon liradan 4 milyona",
+            "Maaşı [FINANCIAL_NOTE_1] [FINANCIAL_NOTE_2]",
+        ),
+        ("Salary 90 000", "Salary [FINANCIAL_NOTE_1]"),
+        (
+            "My salary went from 90K to 91k and back to 90k",
+            "My salary went from [FINANCIAL_NOTE_1] to [FINANCIAL_NOTE_2] and back to [FINANCIAL_NOTE_3]",
+        ),
+        (
+            "He earns 250K, she earns 250k, both 250k",
+            "He earns [FINANCIAL_NOTE_1], she earns [FINANCIAL_NOTE_2], both [FINANCIAL_NOTE_2]",
+        ),
+        (
+            "الراتب ٩٠٠٠ ريال ثم 9000 ريال",
+            "الراتب [FINANCIAL_NOTE_1] ثم [FINANCIAL_NOTE_2]",
+        ),
+        (
+            "Salario entre 30 y 40 mil euros, o 800 pesos",
+            "Salario entre [FINANCIAL_NOTE_1] y [FINANCIAL_NOTE_2], o [FINANCIAL_NOTE_3]",
+        ),
+        (
+            "Le salaire est de 1,2 millions",
+            "Le salaire est de [FINANCIAL_NOTE_1]",
+        ),
+        ("الراتب 9 آلاف ريال", "الراتب [FINANCIAL_NOTE_1]"),
+        (
+            "Salary rose in 2025 to 150k",
+            "Salary rose in 2025 to [FINANCIAL_NOTE_1]",
+        ),
+        (
+            "Salary is 2000 a month, or 45 an hour",
+            "Salary is [FINANCIAL_NOTE_1] a month, or [FINANCIAL_NOTE_2] an hour",
+        ),
+        (
+            "Salary 90000,95000 or 180,000/40,000",
+            "Salary [FINANCIAL_NOTE_1] or [FINANCIAL_NOTE_2]/[FINANCIAL_NOTE_3]",
+        ),
+        (
+            "Payslip total 845.20, tax 1900.50",
+            "Payslip total [FINANCIAL_NOTE_1], tax [FINANCIAL_NOTE_2]",
+        ),
+        (
+            "Salary 95'000 or ٤٥٬٠٠٠",
+            "Salary [FINANCIAL_NOTE_1] or [FINANCIAL_NOTE_2]",
+        ),
+        (
+            "Payslip Jan 2026 $45, Feb 2026 USD 95",
+            "Payslip Jan 2026 [FINANCIAL_NOTE_1], Feb 2026 [FINANCIAL_NOTE_2]",
+        ),
+        (
+            "Hourly wage 12.50/13.50 USD",
+            "Hourly wage [FINANCIAL_NOTE_1]/[FINANCIAL_NOTE_2]",
+        ),
+        (
+            "Salary JPY4,500,000 or _120,000_",
+            "Salary JPY[FINANCIAL_NOTE_1] or _[FINANCIAL_NOTE_2]_",
+        ),
+        (
+            "Salary 45kUSD or 2000-3000 USD",
+            "Salary [FINANCIAL_NOTE_1] or [FINANCIAL_NOTE_2]-[FINANCIAL_NOTE_3]",
+        ),
+        ("Payroll card 4242 4242 4242 4242", "Payroll card [CARD_1]"),
+        (
+            "Salary paid to IBAN DE89 3704 0044 0532 0130 00",
+            "Salary paid to IBAN [ACCOUNT_1]",
+        ),
+        (
+            "Annual salary $5,000, SSN 123-45-6789",
+            "Annual salary [FINANCIAL_NOTE_1], SSN [GOV_ID_1]",
+        ),
+    ] {
+        let result = redact(input, &RulesOnlyDetector, &options).unwrap();
+        assert_eq!(result.text, expected);
+        assert_eq!(restore(&result.text, &result.mappings), input);
+    }
+    for input in [
+        "Salary discussion moved to Friday",
+        "Her salary is too low",
+        "Salary review on 2026-11-20 at 15:00 for 12 engineers",
+        "Review W-2 and Form 1099 handling in 2026",
+        "Tax return due April 15, 2026",
+        "My bank statement is missing",
+        "Payroll integration v2.14.3 ships in 3 weeks",
+        "Payroll in 2026 try again, see #48213 and https://example.test/pull/48213",
+        "Payroll runs 12.05.2026, 2026/05/12 and 05/12/2026 from 9:00-17:30",
+    ] {
+        assert_eq!(
+            redact(input, &RulesOnlyDetector, &options).unwrap().text,
+            input
+        );
+    }
+}

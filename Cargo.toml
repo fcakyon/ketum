@@ -9,7 +9,7 @@ members = [
 exclude = ["bindings/python"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/fcakyon/ketum"
@@ -17,8 +17,8 @@ readme = "README.md"
 keywords = ["pii", "privacy", "redaction", "anonymizer", "onnx"]
 
 [workspace.dependencies]
-ketum-core = { version = "0.1.0", path = "crates/ketum-core" }
-ketum-ort = { version = "0.1.0", path = "crates/ketum-ort" }
+ketum-core = { version = "0.1.1", path = "crates/ketum-core" }
+ketum-ort = { version = "0.1.1", path = "crates/ketum-ort" }
 regex = "1.13"
 fancy-regex = "0.22"
 serde = { version = "1", features = ["derive"] }
