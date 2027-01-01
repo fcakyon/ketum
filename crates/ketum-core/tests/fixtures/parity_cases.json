@@ -67,21 +67,21 @@
       "input": "Başlangıç OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion İSTANBUL Dana's IBAN is TR33 0006 1005 1978 6457 8413 26. Fatih Akyön <fatih@example.test> in İstanbul. Card 4242-4242-4242-4242 cvv: 123 card cvc=9876. password=synthetic-secret api_key=sk-1234567890abcdef client_secret=synsecret99 db_password=correcthorse Bearer eyJhbGciOiJIUzI1NiJ9.syntheticpayload.sig. Annual salary is $180,000. W-2 and 1099-NEC forms are ready. Bank statement attached and routing number 021000021 saved. Maaş bordrosu ekte. Yeni maas: 50000 TL. Maas = 60000 TL. maas ödemesi tamam. brüt maas arttı. Maaşım yatirildi. Ahmet Yılmaz'ın T.C. Kimlik numarası: 12345678901 ve Vergi kimlik no: 1234567890. MaaS benchmark ve CVC konferansı açıklandı. Let's ship OpenScribe v2 with Fatih on Tuesday.",
       "identities": null,
       "counters": null,
-      "expected_text": "Başlangıç OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion İSTANBUL Dana's IBAN is [ACCOUNT_1]. Fatih Akyön <fatih@example.test> in İstanbul. Card [CARD_1] cvv: [CARD_2] card cvc=[CARD_3]. password=[SECRET_1] api_key=[SECRET_2] client_secret=[SECRET_3] db_password=[SECRET_4] Bearer [SECRET_5]. [FINANCIAL_NOTE_1] [FINANCIAL_NOTE_2] [FINANCIAL_NOTE_3] [FINANCIAL_NOTE_4] [FINANCIAL_NOTE_5] [FINANCIAL_NOTE_6] [FINANCIAL_NOTE_7] [FINANCIAL_NOTE_8] [FINANCIAL_NOTE_9] Ahmet Yılmaz'ın T.C. Kimlik numarası: [GOV_ID_1] ve Vergi kimlik no: [TAX_REF_1]. MaaS benchmark ve CVC konferansı açıklandı. Let's ship OpenScribe v2 with Fatih on Tuesday.",
-      "expected_redacted_spans": 20,
+      "expected_text": "Başlangıç OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion OpenScribe roadmap discussion İSTANBUL Dana's IBAN is [ACCOUNT_1]. Fatih Akyön <fatih@example.test> in İstanbul. Card [CARD_1] cvv: [CARD_2] card cvc=[CARD_3]. password=[SECRET_1] api_key=[SECRET_2] client_secret=[SECRET_3] db_password=[SECRET_4] Bearer [SECRET_5]. Annual salary is [FINANCIAL_NOTE_1]. W-2 and 1099-NEC forms are ready. Bank statement attached and routing number [ACCOUNT_2] saved. Maaş bordrosu ekte. Yeni maas: [FINANCIAL_NOTE_2]. Maas = [FINANCIAL_NOTE_3]. maas ödemesi tamam. brüt maas arttı. Maaşım yatirildi. Ahmet Yılmaz'ın T.C. Kimlik numarası: [GOV_ID_1] ve Vergi kimlik no: [TAX_REF_1]. MaaS benchmark ve CVC konferansı açıklandı. Let's ship OpenScribe v2 with Fatih on Tuesday.",
+      "expected_redacted_spans": 15,
       "expected_placeholder_counts": {
-        "ACCOUNT": 1,
+        "ACCOUNT": 2,
         "CARD": 3,
         "SECRET": 5,
-        "FINANCIAL_NOTE": 9,
+        "FINANCIAL_NOTE": 3,
         "GOV_ID": 1,
         "TAX_REF": 1
       },
       "expected_counters": {
-        "ACCOUNT": 1,
+        "ACCOUNT": 2,
         "CARD": 3,
         "SECRET": 5,
-        "FINANCIAL_NOTE": 9,
+        "FINANCIAL_NOTE": 3,
         "GOV_ID": 1,
         "TAX_REF": 1
       }
@@ -147,22 +147,20 @@
       "input": "طارق المنصور أرسل رقم الآيبان SA03 8000 0000 6080 1016 7519 في الساعة 3. رقم الهوية الوطنية ١٠٩٨٧٦٥٤٣٢ والبطاقة ٤٢٤٢-٤٢٤٢-٤٢٤٢-٤٢٤٢. كلمة المرور: qamar-shams-88. كشف الحساب البنكي جاهز للإرسال. María Gómez NIF 48291034K o número fiscal: 3049182736451. Mot de passe: nuage-bleu-55 et déclaration d'impôts prête.",
       "identities": null,
       "counters": null,
-      "expected_text": "طارق المنصور أرسل رقم الآيبان [ACCOUNT_1] في الساعة 3. رقم الهوية الوطنية [GOV_ID_1] والبطاقة [CARD_1]. كلمة المرور: [SECRET_1]. [FINANCIAL_NOTE_1] María Gómez NIF 48291034K o número fiscal: [TAX_REF_1]. [FINANCIAL_NOTE_2]",
-      "expected_redacted_spans": 7,
+      "expected_text": "طارق المنصور أرسل رقم الآيبان [ACCOUNT_1] في الساعة 3. رقم الهوية الوطنية [GOV_ID_1] والبطاقة [CARD_1]. كلمة المرور: [SECRET_1]. كشف الحساب البنكي جاهز للإرسال. María Gómez NIF 48291034K o número fiscal: [TAX_REF_1]. Mot de passe: [SECRET_2] et déclaration d'impôts prête.",
+      "expected_redacted_spans": 6,
       "expected_placeholder_counts": {
         "ACCOUNT": 1,
         "GOV_ID": 1,
         "CARD": 1,
-        "SECRET": 1,
-        "FINANCIAL_NOTE": 2,
+        "SECRET": 2,
         "TAX_REF": 1
       },
       "expected_counters": {
         "ACCOUNT": 1,
         "GOV_ID": 1,
         "CARD": 1,
-        "SECRET": 1,
-        "FINANCIAL_NOTE": 2,
+        "SECRET": 2,
         "TAX_REF": 1
       }
     },
@@ -188,7 +186,7 @@
       "input": "From: Dana Park\nSubject: Q4 launch vendor setup\nLet's pay Acme Cloud via IBAN DE89 3704 0044 0532 0130 00 (same IBAN DE89370400440532013000 as last invoice).\nMy T.C. Kimlik no: 12345678901 and api_key=sk-1234567890abcdef.\nAnnual salary is $180,000 for the new hire.\nMeet Fatih in Istanbul at 3 PM to review Sprint 6.",
       "identities": null,
       "counters": null,
-      "expected_text": "From: Dana Park\nSubject: Q4 launch vendor setup\nLet's pay Acme Cloud via IBAN [ACCOUNT_1] (same IBAN [ACCOUNT_1] as last invoice).\nMy T.C. Kimlik no: [GOV_ID_1] and api_key=[SECRET_1].\n[FINANCIAL_NOTE_1]\nMeet Fatih in Istanbul at 3 PM to review Sprint 6.",
+      "expected_text": "From: Dana Park\nSubject: Q4 launch vendor setup\nLet's pay Acme Cloud via IBAN [ACCOUNT_1] (same IBAN [ACCOUNT_1] as last invoice).\nMy T.C. Kimlik no: [GOV_ID_1] and api_key=[SECRET_1].\nAnnual salary is [FINANCIAL_NOTE_1] for the new hire.\nMeet Fatih in Istanbul at 3 PM to review Sprint 6.",
       "expected_redacted_spans": 5,
       "expected_placeholder_counts": {
         "ACCOUNT": 2,

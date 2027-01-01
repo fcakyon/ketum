@@ -66,7 +66,7 @@ These synthetic examples all work in rules-only mode.
 | Language | Input | Output |
 | --- | --- | --- |
 | English | `Card 4242 4242 4242 4242, cvv 123` | `Card [CARD_1], cvv [CARD_2]` |
-| English | `Annual salary is $180,000. Ship on Tuesday.` | `[FINANCIAL_NOTE_1] Ship on Tuesday.` |
+| English | `Annual salary is $180,000. Ship on Tuesday.` | `Annual salary is [FINANCIAL_NOTE_1]. Ship on Tuesday.` |
 | Turkish | `Ayşe Yılmaz, T.C. kimlik no 12345678901, saat 15:00` | `Ayşe Yılmaz, T.C. kimlik no [GOV_ID_1], saat 15:00` |
 | Arabic | `ليلى حسن، رقم الحساب ١٢٣٤٥٦٧٨٩٠ يوم الثلاثاء` | `ليلى حسن، رقم الحساب [ACCOUNT_1] يوم الثلاثاء` |
 | Spanish | `Lucía Pérez, número fiscal 12345678 el martes` | `Lucía Pérez, número fiscal [TAX_REF_1] el martes` |
